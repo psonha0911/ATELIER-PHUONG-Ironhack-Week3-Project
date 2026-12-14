@@ -1,0 +1,17 @@
+{
+  "summary": "The customer requests a midnight-navy three-piece lounge suit for business and travel, with a solid cloth pattern, single-breasted jacket, notch lapels, single forward-facing trouser pleats and a single-breasted waistcoat.",
+  "source_field_ids": [
+    "cut",
+    "use",
+    "type",
+    "lower",
+    "pieces",
+    "color",
+    "pattern",
+    "breast",
+    "lapel",
+    "pleat",
+    "direction",
+    "vest"
+  ]
+}

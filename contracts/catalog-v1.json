@@ -1,0 +1,782 @@
+{
+  "cut": {
+    "section": "Consultation",
+    "label": "Which cut would you like?",
+    "options": [
+      "men"
+    ]
+  },
+  "use": {
+    "section": "Consultation",
+    "label": "Where will you wear it?",
+    "options": [
+      "explore",
+      "daily",
+      "office",
+      "business",
+      "lounge",
+      "guest",
+      "party",
+      "marry",
+      "casual",
+      "smart",
+      "summer",
+      "travel",
+      "evening",
+      "ceremony",
+      "formal"
+    ]
+  },
+  "climate": {
+    "section": "Consultation",
+    "label": "What climate do you dress for?",
+    "options": [
+      "mild",
+      "hot",
+      "cold"
+    ]
+  },
+  "season": {
+    "section": "Consultation",
+    "label": "When will you wear it most?",
+    "options": [
+      "year",
+      "spring",
+      "summer",
+      "fall",
+      "winter"
+    ]
+  },
+  "frequency": {
+    "section": "Consultation",
+    "label": "How often will you wear it?",
+    "options": [
+      "occasional",
+      "weekly",
+      "often"
+    ]
+  },
+  "priority": {
+    "section": "Consultation",
+    "label": "What matters most to you?",
+    "options": [
+      "versatile",
+      "comfort",
+      "statement"
+    ]
+  },
+  "style": {
+    "section": "Consultation",
+    "label": "Which influences appeal to you?",
+    "options": [
+      "classic",
+      "british",
+      "italian",
+      "naples",
+      "american",
+      "french",
+      "modern",
+      "vintage",
+      "minimal",
+      "structured",
+      "soft",
+      "hybrid"
+    ]
+  },
+  "type": {
+    "section": "Consultation",
+    "label": "What shall we make?",
+    "options": [
+      "lounge"
+    ]
+  },
+  "lower": {
+    "section": "Consultation",
+    "label": "Which lower garment?",
+    "options": [
+      "pants"
+    ]
+  },
+  "pieces": {
+    "section": "Consultation",
+    "label": "Add a waistcoat?",
+    "options": [
+      "two",
+      "three"
+    ]
+  },
+  "cloth": {
+    "section": "Cloth",
+    "label": "Which cloth interests you?",
+    "options": [
+      "worsted",
+      "woollen",
+      "twist",
+      "flannel",
+      "tweed",
+      "linen",
+      "cotton",
+      "silk",
+      "mohair",
+      "cashmere",
+      "velvet",
+      "cord",
+      "blend"
+    ]
+  },
+  "color": {
+    "section": "Cloth",
+    "label": "Which base colour?",
+    "options": [
+      "navy",
+      "coal",
+      "black",
+      "green",
+      "tan",
+      "ivory",
+      "wine",
+      "grey",
+      "blue",
+      "brown"
+    ]
+  },
+  "pattern": {
+    "section": "Cloth",
+    "label": "Which pattern?",
+    "options": [
+      "plain",
+      "pin",
+      "chalk",
+      "glen",
+      "pow",
+      "window",
+      "herring",
+      "tooth",
+      "eye",
+      "texture"
+    ]
+  },
+  "scale": {
+    "section": "Cloth",
+    "label": "Pattern scale",
+    "options": [
+      "medium",
+      "fine",
+      "large"
+    ]
+  },
+  "contrast": {
+    "section": "Cloth",
+    "label": "Contrast",
+    "options": [
+      "low",
+      "high"
+    ]
+  },
+  "shade": {
+    "section": "Cloth",
+    "label": "Shade",
+    "options": [
+      "standard",
+      "pale",
+      "deep"
+    ]
+  },
+  "temperature": {
+    "section": "Cloth",
+    "label": "Colour temperature",
+    "options": [
+      "neutral",
+      "warm",
+      "cool"
+    ]
+  },
+  "fit": {
+    "section": "Jacket",
+    "label": "How much room feels right?",
+    "options": [
+      "regular",
+      "slim",
+      "loose"
+    ]
+  },
+  "breast": {
+    "section": "Jacket",
+    "label": "How should the jacket close?",
+    "options": [
+      "single",
+      "double"
+    ]
+  },
+  "structure": {
+    "section": "Jacket",
+    "label": "How defined should the shoulders be?",
+    "options": [
+      "tailored",
+      "soft",
+      "bare"
+    ]
+  },
+  "canvas": {
+    "section": "Jacket",
+    "label": "How should the front be supported?",
+    "options": [
+      "half",
+      "full",
+      "fused"
+    ]
+  },
+  "waist": {
+    "section": "Jacket",
+    "label": "How defined should the waist be?",
+    "options": [
+      "shaped",
+      "straight",
+      "strong"
+    ]
+  },
+  "length": {
+    "section": "Jacket",
+    "label": "Where should the jacket end?",
+    "options": [
+      "classic",
+      "short",
+      "long"
+    ]
+  },
+  "vent": {
+    "section": "Jacket",
+    "label": "How should the back open?",
+    "options": [
+      "side",
+      "center",
+      "none"
+    ]
+  },
+  "lining": {
+    "section": "Jacket",
+    "label": "How much lining?",
+    "options": [
+      "full",
+      "half",
+      "none"
+    ]
+  },
+  "pad": {
+    "section": "Jacket",
+    "label": "Padding",
+    "options": [
+      "regular",
+      "thin",
+      "thick",
+      "none"
+    ]
+  },
+  "extend": {
+    "section": "Jacket",
+    "label": "Shoulder reach",
+    "options": [
+      "natural",
+      "extended"
+    ]
+  },
+  "head": {
+    "section": "Jacket",
+    "label": "Sleeve head",
+    "options": [
+      "plain",
+      "rope"
+    ]
+  },
+  "drape": {
+    "section": "Jacket",
+    "label": "Chest drape",
+    "options": [
+      "clean",
+      "full"
+    ]
+  },
+  "stance": {
+    "section": "Jacket",
+    "label": "Button point",
+    "options": [
+      "normal",
+      "high",
+      "low"
+    ]
+  },
+  "quarters": {
+    "section": "Jacket",
+    "label": "Front quarters",
+    "options": [
+      "round",
+      "open",
+      "square"
+    ]
+  },
+  "arm": {
+    "section": "Jacket",
+    "label": "Sleeve length",
+    "options": [
+      "normal",
+      "short",
+      "long"
+    ]
+  },
+  "lapel": {
+    "section": "Lapels",
+    "label": "Which lapel shape?",
+    "options": [
+      "notch",
+      "peak",
+      "shawl"
+    ]
+  },
+  "width": {
+    "section": "Lapels",
+    "label": "How wide should the lapels be?",
+    "options": [
+      "normal",
+      "narrow",
+      "wide"
+    ]
+  },
+  "facing": {
+    "section": "Lapels",
+    "label": "Which lapel finish?",
+    "options": [
+      "self",
+      "satin",
+      "grosgrain"
+    ]
+  },
+  "gorge": {
+    "section": "Lapels",
+    "label": "Gorge height",
+    "options": [
+      "mid",
+      "high",
+      "low"
+    ]
+  },
+  "angle": {
+    "section": "Lapels",
+    "label": "Gorge angle",
+    "options": [
+      "flat",
+      "steep"
+    ]
+  },
+  "belly": {
+    "section": "Lapels",
+    "label": "Lapel edge",
+    "options": [
+      "flat",
+      "curved"
+    ]
+  },
+  "roll": {
+    "section": "Lapels",
+    "label": "Lapel roll",
+    "options": [
+      "soft",
+      "pressed"
+    ]
+  },
+  "flower": {
+    "section": "Lapels",
+    "label": "Lapel buttonhole",
+    "options": [
+      "yes",
+      "no"
+    ]
+  },
+  "sb": {
+    "section": "Finishing",
+    "label": "How many front buttons?",
+    "options": [
+      "two",
+      "one",
+      "three"
+    ]
+  },
+  "db": {
+    "section": "Finishing",
+    "label": "Which double-breasted layout?",
+    "options": [
+      "six2",
+      "four2",
+      "six1"
+    ]
+  },
+  "buttons": {
+    "section": "Finishing",
+    "label": "Which buttons?",
+    "options": [
+      "horn",
+      "covered",
+      "metal"
+    ]
+  },
+  "pocket": {
+    "section": "Finishing",
+    "label": "Which hip pockets?",
+    "options": [
+      "flap",
+      "jet",
+      "patch",
+      "slant"
+    ]
+  },
+  "ticket": {
+    "section": "Finishing",
+    "label": "Add a ticket pocket?",
+    "options": [
+      "no",
+      "yes"
+    ]
+  },
+  "sleeve": {
+    "section": "Finishing",
+    "label": "How many cuff buttons?",
+    "options": [
+      "four",
+      "three",
+      "one"
+    ]
+  },
+  "welt": {
+    "section": "Finishing",
+    "label": "Breast pocket",
+    "options": [
+      "straight",
+      "boat"
+    ]
+  },
+  "spacing": {
+    "section": "Finishing",
+    "label": "Cuff spacing",
+    "options": [
+      "spaced",
+      "kiss"
+    ]
+  },
+  "working": {
+    "section": "Finishing",
+    "label": "Cuff buttonholes",
+    "options": [
+      "no",
+      "yes"
+    ]
+  },
+  "finish": {
+    "section": "Finishing",
+    "label": "Button finish",
+    "options": [
+      "matte",
+      "shine"
+    ]
+  },
+  "tone": {
+    "section": "Finishing",
+    "label": "Horn colour",
+    "options": [
+      "dark",
+      "light"
+    ]
+  },
+  "stitch": {
+    "section": "Finishing",
+    "label": "Lapel stitching",
+    "options": [
+      "none",
+      "pick",
+      "edge"
+    ]
+  },
+  "inside": {
+    "section": "Finishing",
+    "label": "Inside pockets",
+    "options": [
+      "one",
+      "two"
+    ]
+  },
+  "liningColor": {
+    "section": "Finishing",
+    "label": "Lining colour",
+    "options": [
+      "wine",
+      "navy",
+      "grey"
+    ]
+  },
+  "liningPattern": {
+    "section": "Finishing",
+    "label": "Lining pattern",
+    "options": [
+      "plain",
+      "pin"
+    ]
+  },
+  "liningFiber": {
+    "section": "Finishing",
+    "label": "Lining material",
+    "options": [
+      "cupro",
+      "silk"
+    ]
+  },
+  "rise": {
+    "section": "Trousers",
+    "label": "Where should the trousers sit?",
+    "options": [
+      "mid",
+      "high",
+      "low"
+    ]
+  },
+  "band": {
+    "section": "Trousers",
+    "label": "How should the waistband fasten?",
+    "options": [
+      "loops",
+      "adjust",
+      "extended",
+      "gurkha",
+      "plain",
+      "tab"
+    ]
+  },
+  "pleat": {
+    "section": "Trousers",
+    "label": "How many pleats per side?",
+    "options": [
+      "flat",
+      "one",
+      "two"
+    ]
+  },
+  "direction": {
+    "section": "Trousers",
+    "label": "Which way should folds open?",
+    "options": [
+      "forward",
+      "reverse"
+    ]
+  },
+  "leg": {
+    "section": "Trousers",
+    "label": "Which leg line?",
+    "options": [
+      "straight",
+      "taper",
+      "wide"
+    ]
+  },
+  "break": {
+    "section": "Trousers",
+    "label": "How much fabric at the shoe?",
+    "options": [
+      "slight",
+      "none",
+      "full"
+    ]
+  },
+  "turn": {
+    "section": "Trousers",
+    "label": "Turn up the hem?",
+    "options": [
+      "no",
+      "small",
+      "deep"
+    ]
+  },
+  "bandWidth": {
+    "section": "Trousers",
+    "label": "Band depth",
+    "options": [
+      "regular",
+      "wide"
+    ]
+  },
+  "braces": {
+    "section": "Trousers",
+    "label": "Suspender buttons",
+    "options": [
+      "no",
+      "yes"
+    ]
+  },
+  "thigh": {
+    "section": "Trousers",
+    "label": "Thigh ease",
+    "options": [
+      "normal",
+      "room"
+    ]
+  },
+  "opening": {
+    "section": "Trousers",
+    "label": "Hem width",
+    "options": [
+      "normal",
+      "small",
+      "wide"
+    ]
+  },
+  "frontPocket": {
+    "section": "Trousers",
+    "label": "Front pockets",
+    "options": [
+      "slash",
+      "vertical"
+    ]
+  },
+  "rearPocket": {
+    "section": "Trousers",
+    "label": "Rear pockets",
+    "options": [
+      "jet",
+      "flap",
+      "none"
+    ]
+  },
+  "crease": {
+    "section": "Trousers",
+    "label": "Pressed crease",
+    "options": [
+      "yes",
+      "no"
+    ]
+  },
+  "vest": {
+    "section": "Waistcoat",
+    "label": "How should the waistcoat close?",
+    "options": [
+      "single",
+      "double"
+    ]
+  },
+  "vestColor": {
+    "section": "Waistcoat",
+    "label": "Which waistcoat colour?",
+    "options": [
+      "self",
+      "grey",
+      "ivory",
+      "wine",
+      "white"
+    ]
+  },
+  "neck": {
+    "section": "Waistcoat",
+    "label": "Which neckline?",
+    "options": [
+      "v",
+      "low",
+      "u",
+      "high"
+    ]
+  },
+  "vestLapel": {
+    "section": "Waistcoat",
+    "label": "Lapels on the waistcoat?",
+    "options": [
+      "none",
+      "shawl",
+      "peak",
+      "notch"
+    ]
+  },
+  "vestCount": {
+    "section": "Waistcoat",
+    "label": "How many rows of buttons?",
+    "options": [
+      "five",
+      "six",
+      "three",
+      "four",
+      "two"
+    ]
+  },
+  "points": {
+    "section": "Waistcoat",
+    "label": "Waistcoat hem",
+    "options": [
+      "pointed",
+      "square",
+      "round"
+    ]
+  },
+  "vestLength": {
+    "section": "Waistcoat",
+    "label": "Waistcoat length",
+    "options": [
+      "normal",
+      "long",
+      "short"
+    ]
+  },
+  "vestFit": {
+    "section": "Waistcoat",
+    "label": "Waistcoat fit",
+    "options": [
+      "fitted",
+      "easy"
+    ]
+  },
+  "vestPocket": {
+    "section": "Waistcoat",
+    "label": "Waistcoat pockets",
+    "options": [
+      "jet",
+      "flap",
+      "welt"
+    ]
+  },
+  "back": {
+    "section": "Waistcoat",
+    "label": "Waistcoat back",
+    "options": [
+      "satin",
+      "self",
+      "strap"
+    ]
+  },
+  "adjuster": {
+    "section": "Waistcoat",
+    "label": "Back adjuster",
+    "options": [
+      "yes",
+      "no"
+    ]
+  },
+  "vestStance": {
+    "section": "Waistcoat",
+    "label": "Where should the first waistcoat button sit?",
+    "options": [
+      "natural",
+      "high",
+      "low"
+    ]
+  },
+  "vestWidth": {
+    "section": "Waistcoat",
+    "label": "How broad should the waistcoat lapel be?",
+    "options": [
+      "standard",
+      "slim",
+      "wide"
+    ]
+  },
+  "vestMaterial": {
+    "section": "Waistcoat",
+    "label": "Which contrasting fabric?",
+    "options": [
+      "wool",
+      "silk",
+      "pique"
+    ]
+  }
+}

@@ -1,0 +1,802 @@
+{
+  "schema_version": 1,
+  "source": "atelier_phuong",
+  "rules_revision": "339c382",
+  "design_id": "24059a31-c7de-46ab-8c11-bfab122d7c68",
+  "specifications": [
+    {
+      "field_id": "cut",
+      "section": "Consultation",
+      "field_label": "Which cut would you like?",
+      "status": "selected",
+      "option_ids": [
+        "men"
+      ],
+      "option_labels": [
+        "Men’s cut"
+      ]
+    },
+    {
+      "field_id": "climate",
+      "section": "Consultation",
+      "field_label": "What climate do you dress for?",
+      "status": "suggested",
+      "option_ids": [
+        "mild"
+      ],
+      "option_labels": [
+        "Temperate"
+      ]
+    },
+    {
+      "field_id": "season",
+      "section": "Consultation",
+      "field_label": "When will you wear it most?",
+      "status": "suggested",
+      "option_ids": [
+        "year"
+      ],
+      "option_labels": [
+        "All year"
+      ]
+    },
+    {
+      "field_id": "frequency",
+      "section": "Consultation",
+      "field_label": "How often will you wear it?",
+      "status": "suggested",
+      "option_ids": [
+        "occasional"
+      ],
+      "option_labels": [
+        "Occasionally"
+      ]
+    },
+    {
+      "field_id": "priority",
+      "section": "Consultation",
+      "field_label": "What matters most to you?",
+      "status": "suggested",
+      "option_ids": [
+        "versatile"
+      ],
+      "option_labels": [
+        "Versatility"
+      ]
+    },
+    {
+      "field_id": "style",
+      "section": "Consultation",
+      "field_label": "Which influences appeal to you?",
+      "status": "selected",
+      "option_ids": [
+        "vintage",
+        "classic"
+      ],
+      "option_labels": [
+        "Vintage",
+        "Classic"
+      ]
+    },
+    {
+      "field_id": "type",
+      "section": "Consultation",
+      "field_label": "What shall we make?",
+      "status": "selected",
+      "option_ids": [
+        "lounge"
+      ],
+      "option_labels": [
+        "Lounge suit"
+      ]
+    },
+    {
+      "field_id": "lower",
+      "section": "Consultation",
+      "field_label": "Which lower garment?",
+      "status": "selected",
+      "option_ids": [
+        "pants"
+      ],
+      "option_labels": [
+        "Trousers"
+      ]
+    },
+    {
+      "field_id": "pieces",
+      "section": "Consultation",
+      "field_label": "Add a waistcoat?",
+      "status": "selected",
+      "option_ids": [
+        "two"
+      ],
+      "option_labels": [
+        "Two pieces"
+      ]
+    },
+    {
+      "field_id": "fit",
+      "section": "Jacket",
+      "field_label": "How much room feels right?",
+      "status": "suggested",
+      "option_ids": [
+        "regular"
+      ],
+      "option_labels": [
+        "Balanced"
+      ]
+    },
+    {
+      "field_id": "cloth",
+      "section": "Cloth",
+      "field_label": "Which cloth interests you?",
+      "status": "suggested",
+      "option_ids": [
+        "worsted"
+      ],
+      "option_labels": [
+        "Worsted wool"
+      ]
+    },
+    {
+      "field_id": "color",
+      "section": "Cloth",
+      "field_label": "Which base colour?",
+      "status": "selected",
+      "option_ids": [
+        "coal"
+      ],
+      "option_labels": [
+        "Charcoal"
+      ]
+    },
+    {
+      "field_id": "pattern",
+      "section": "Cloth",
+      "field_label": "Which pattern?",
+      "status": "selected",
+      "option_ids": [
+        "pin"
+      ],
+      "option_labels": [
+        "Pinstripe"
+      ]
+    },
+    {
+      "field_id": "scale",
+      "section": "Cloth",
+      "field_label": "Pattern scale",
+      "status": "suggested",
+      "option_ids": [
+        "medium"
+      ],
+      "option_labels": [
+        "Medium"
+      ]
+    },
+    {
+      "field_id": "contrast",
+      "section": "Cloth",
+      "field_label": "Contrast",
+      "status": "suggested",
+      "option_ids": [
+        "low"
+      ],
+      "option_labels": [
+        "Tonal"
+      ]
+    },
+    {
+      "field_id": "shade",
+      "section": "Cloth",
+      "field_label": "Shade",
+      "status": "suggested",
+      "option_ids": [
+        "standard"
+      ],
+      "option_labels": [
+        "Original"
+      ]
+    },
+    {
+      "field_id": "temperature",
+      "section": "Cloth",
+      "field_label": "Colour temperature",
+      "status": "suggested",
+      "option_ids": [
+        "neutral"
+      ],
+      "option_labels": [
+        "Neutral"
+      ]
+    },
+    {
+      "field_id": "breast",
+      "section": "Jacket",
+      "field_label": "How should the jacket close?",
+      "status": "selected",
+      "option_ids": [
+        "double"
+      ],
+      "option_labels": [
+        "Double-breasted"
+      ]
+    },
+    {
+      "field_id": "structure",
+      "section": "Jacket",
+      "field_label": "How defined should the shoulders be?",
+      "status": "suggested",
+      "option_ids": [
+        "tailored"
+      ],
+      "option_labels": [
+        "Structured"
+      ]
+    },
+    {
+      "field_id": "canvas",
+      "section": "Jacket",
+      "field_label": "How should the front be supported?",
+      "status": "suggested",
+      "option_ids": [
+        "half"
+      ],
+      "option_labels": [
+        "Half canvas"
+      ]
+    },
+    {
+      "field_id": "waist",
+      "section": "Jacket",
+      "field_label": "How defined should the waist be?",
+      "status": "suggested",
+      "option_ids": [
+        "shaped"
+      ],
+      "option_labels": [
+        "Moderate"
+      ]
+    },
+    {
+      "field_id": "length",
+      "section": "Jacket",
+      "field_label": "Where should the jacket end?",
+      "status": "suggested",
+      "option_ids": [
+        "classic"
+      ],
+      "option_labels": [
+        "Classic"
+      ]
+    },
+    {
+      "field_id": "vent",
+      "section": "Jacket",
+      "field_label": "How should the back open?",
+      "status": "suggested",
+      "option_ids": [
+        "side"
+      ],
+      "option_labels": [
+        "Twin vents"
+      ]
+    },
+    {
+      "field_id": "lining",
+      "section": "Jacket",
+      "field_label": "How much lining?",
+      "status": "suggested",
+      "option_ids": [
+        "full"
+      ],
+      "option_labels": [
+        "Full"
+      ]
+    },
+    {
+      "field_id": "lapel",
+      "section": "Lapels",
+      "field_label": "Which lapel shape?",
+      "status": "selected",
+      "option_ids": [
+        "peak"
+      ],
+      "option_labels": [
+        "Peak"
+      ]
+    },
+    {
+      "field_id": "width",
+      "section": "Lapels",
+      "field_label": "How wide should the lapels be?",
+      "status": "suggested",
+      "option_ids": [
+        "wide"
+      ],
+      "option_labels": [
+        "Wide"
+      ]
+    },
+    {
+      "field_id": "facing",
+      "section": "Lapels",
+      "field_label": "Which lapel finish?",
+      "status": "suggested",
+      "option_ids": [
+        "self"
+      ],
+      "option_labels": [
+        "Self cloth"
+      ]
+    },
+    {
+      "field_id": "db",
+      "section": "Finishing",
+      "field_label": "Which double-breasted layout?",
+      "status": "selected",
+      "option_ids": [
+        "six2"
+      ],
+      "option_labels": [
+        "6 × 2"
+      ]
+    },
+    {
+      "field_id": "buttons",
+      "section": "Finishing",
+      "field_label": "Which buttons?",
+      "status": "suggested",
+      "option_ids": [
+        "horn"
+      ],
+      "option_labels": [
+        "Horn"
+      ]
+    },
+    {
+      "field_id": "pocket",
+      "section": "Finishing",
+      "field_label": "Which hip pockets?",
+      "status": "suggested",
+      "option_ids": [
+        "flap"
+      ],
+      "option_labels": [
+        "Flap"
+      ]
+    },
+    {
+      "field_id": "ticket",
+      "section": "Finishing",
+      "field_label": "Add a ticket pocket?",
+      "status": "suggested",
+      "option_ids": [
+        "no"
+      ],
+      "option_labels": [
+        "No"
+      ]
+    },
+    {
+      "field_id": "sleeve",
+      "section": "Finishing",
+      "field_label": "How many cuff buttons?",
+      "status": "suggested",
+      "option_ids": [
+        "four"
+      ],
+      "option_labels": [
+        "4"
+      ]
+    },
+    {
+      "field_id": "rise",
+      "section": "Trousers",
+      "field_label": "Where should the trousers sit?",
+      "status": "suggested",
+      "option_ids": [
+        "mid"
+      ],
+      "option_labels": [
+        "Mid"
+      ]
+    },
+    {
+      "field_id": "band",
+      "section": "Trousers",
+      "field_label": "How should the waistband fasten?",
+      "status": "selected",
+      "option_ids": [
+        "tab"
+      ],
+      "option_labels": [
+        "Button side tabs"
+      ]
+    },
+    {
+      "field_id": "pleat",
+      "section": "Trousers",
+      "field_label": "How many pleats per side?",
+      "status": "suggested",
+      "option_ids": [
+        "flat"
+      ],
+      "option_labels": [
+        "Flat front"
+      ]
+    },
+    {
+      "field_id": "leg",
+      "section": "Trousers",
+      "field_label": "Which leg line?",
+      "status": "suggested",
+      "option_ids": [
+        "straight"
+      ],
+      "option_labels": [
+        "Straight"
+      ]
+    },
+    {
+      "field_id": "break",
+      "section": "Trousers",
+      "field_label": "How much fabric at the shoe?",
+      "status": "suggested",
+      "option_ids": [
+        "slight"
+      ],
+      "option_labels": [
+        "Slight break"
+      ]
+    },
+    {
+      "field_id": "turn",
+      "section": "Trousers",
+      "field_label": "Turn up the hem?",
+      "status": "suggested",
+      "option_ids": [
+        "no"
+      ],
+      "option_labels": [
+        "Plain"
+      ]
+    },
+    {
+      "field_id": "pad",
+      "section": "Jacket",
+      "field_label": "Padding",
+      "status": "suggested",
+      "option_ids": [
+        "regular"
+      ],
+      "option_labels": [
+        "Medium"
+      ]
+    },
+    {
+      "field_id": "extend",
+      "section": "Jacket",
+      "field_label": "Shoulder reach",
+      "status": "suggested",
+      "option_ids": [
+        "natural"
+      ],
+      "option_labels": [
+        "Natural"
+      ]
+    },
+    {
+      "field_id": "head",
+      "section": "Jacket",
+      "field_label": "Sleeve head",
+      "status": "suggested",
+      "option_ids": [
+        "plain"
+      ],
+      "option_labels": [
+        "Smooth"
+      ]
+    },
+    {
+      "field_id": "drape",
+      "section": "Jacket",
+      "field_label": "Chest drape",
+      "status": "suggested",
+      "option_ids": [
+        "clean"
+      ],
+      "option_labels": [
+        "Clean"
+      ]
+    },
+    {
+      "field_id": "stance",
+      "section": "Jacket",
+      "field_label": "Button point",
+      "status": "suggested",
+      "option_ids": [
+        "normal"
+      ],
+      "option_labels": [
+        "Natural"
+      ]
+    },
+    {
+      "field_id": "arm",
+      "section": "Jacket",
+      "field_label": "Sleeve length",
+      "status": "suggested",
+      "option_ids": [
+        "normal"
+      ],
+      "option_labels": [
+        "Standard"
+      ]
+    },
+    {
+      "field_id": "gorge",
+      "section": "Lapels",
+      "field_label": "Gorge height",
+      "status": "suggested",
+      "option_ids": [
+        "mid"
+      ],
+      "option_labels": [
+        "Medium"
+      ]
+    },
+    {
+      "field_id": "angle",
+      "section": "Lapels",
+      "field_label": "Gorge angle",
+      "status": "suggested",
+      "option_ids": [
+        "flat"
+      ],
+      "option_labels": [
+        "Gentle"
+      ]
+    },
+    {
+      "field_id": "belly",
+      "section": "Lapels",
+      "field_label": "Lapel edge",
+      "status": "suggested",
+      "option_ids": [
+        "flat"
+      ],
+      "option_labels": [
+        "Straight"
+      ]
+    },
+    {
+      "field_id": "roll",
+      "section": "Lapels",
+      "field_label": "Lapel roll",
+      "status": "suggested",
+      "option_ids": [
+        "soft"
+      ],
+      "option_labels": [
+        "Soft"
+      ]
+    },
+    {
+      "field_id": "flower",
+      "section": "Lapels",
+      "field_label": "Lapel buttonhole",
+      "status": "suggested",
+      "option_ids": [
+        "yes"
+      ],
+      "option_labels": [
+        "Yes"
+      ]
+    },
+    {
+      "field_id": "welt",
+      "section": "Finishing",
+      "field_label": "Breast pocket",
+      "status": "suggested",
+      "option_ids": [
+        "straight"
+      ],
+      "option_labels": [
+        "Straight"
+      ]
+    },
+    {
+      "field_id": "spacing",
+      "section": "Finishing",
+      "field_label": "Cuff spacing",
+      "status": "suggested",
+      "option_ids": [
+        "spaced"
+      ],
+      "option_labels": [
+        "Spaced"
+      ]
+    },
+    {
+      "field_id": "working",
+      "section": "Finishing",
+      "field_label": "Cuff buttonholes",
+      "status": "suggested",
+      "option_ids": [
+        "no"
+      ],
+      "option_labels": [
+        "Decorative"
+      ]
+    },
+    {
+      "field_id": "finish",
+      "section": "Finishing",
+      "field_label": "Button finish",
+      "status": "suggested",
+      "option_ids": [
+        "matte"
+      ],
+      "option_labels": [
+        "Matte"
+      ]
+    },
+    {
+      "field_id": "tone",
+      "section": "Finishing",
+      "field_label": "Horn colour",
+      "status": "suggested",
+      "option_ids": [
+        "dark"
+      ],
+      "option_labels": [
+        "Dark"
+      ]
+    },
+    {
+      "field_id": "stitch",
+      "section": "Finishing",
+      "field_label": "Lapel stitching",
+      "status": "suggested",
+      "option_ids": [
+        "none"
+      ],
+      "option_labels": [
+        "None"
+      ]
+    },
+    {
+      "field_id": "inside",
+      "section": "Finishing",
+      "field_label": "Inside pockets",
+      "status": "suggested",
+      "option_ids": [
+        "one"
+      ],
+      "option_labels": [
+        "1"
+      ]
+    },
+    {
+      "field_id": "liningColor",
+      "section": "Finishing",
+      "field_label": "Lining colour",
+      "status": "suggested",
+      "option_ids": [
+        "wine"
+      ],
+      "option_labels": [
+        "Claret"
+      ]
+    },
+    {
+      "field_id": "liningPattern",
+      "section": "Finishing",
+      "field_label": "Lining pattern",
+      "status": "suggested",
+      "option_ids": [
+        "plain"
+      ],
+      "option_labels": [
+        "Solid"
+      ]
+    },
+    {
+      "field_id": "liningFiber",
+      "section": "Finishing",
+      "field_label": "Lining material",
+      "status": "suggested",
+      "option_ids": [
+        "cupro"
+      ],
+      "option_labels": [
+        "Cupro"
+      ]
+    },
+    {
+      "field_id": "bandWidth",
+      "section": "Trousers",
+      "field_label": "Band depth",
+      "status": "suggested",
+      "option_ids": [
+        "regular"
+      ],
+      "option_labels": [
+        "Regular"
+      ]
+    },
+    {
+      "field_id": "braces",
+      "section": "Trousers",
+      "field_label": "Suspender buttons",
+      "status": "suggested",
+      "option_ids": [
+        "no"
+      ],
+      "option_labels": [
+        "None"
+      ]
+    },
+    {
+      "field_id": "thigh",
+      "section": "Trousers",
+      "field_label": "Thigh ease",
+      "status": "suggested",
+      "option_ids": [
+        "normal"
+      ],
+      "option_labels": [
+        "Regular"
+      ]
+    },
+    {
+      "field_id": "opening",
+      "section": "Trousers",
+      "field_label": "Hem width",
+      "status": "suggested",
+      "option_ids": [
+        "normal"
+      ],
+      "option_labels": [
+        "Regular"
+      ]
+    },
+    {
+      "field_id": "frontPocket",
+      "section": "Trousers",
+      "field_label": "Front pockets",
+      "status": "suggested",
+      "option_ids": [
+        "slash"
+      ],
+      "option_labels": [
+        "Slash"
+      ]
+    },
+    {
+      "field_id": "rearPocket",
+      "section": "Trousers",
+      "field_label": "Rear pockets",
+      "status": "suggested",
+      "option_ids": [
+        "jet"
+      ],
+      "option_labels": [
+        "Jetted"
+      ]
+    },
+    {
+      "field_id": "crease",
+      "section": "Trousers",
+      "field_label": "Pressed crease",
+      "status": "suggested",
+      "option_ids": [
+        "yes"
+      ],
+      "option_labels": [
+        "Yes"
+      ]
+    }
+  ]
+}

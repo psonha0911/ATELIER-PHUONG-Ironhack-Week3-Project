@@ -1,0 +1,35 @@
+# AGENTS.md — Project 1
+
+## Goal and scope
+Integrate offline ATELIER PHUONG handover JSON with one private Notion data source. OpenAI summarizes selected preferences; Python owns facts, validation, IDs, routing and delivery. Synthetic men's lounge suits only. CLI; no agents, MCP, RAG, web app, extra providers, payments, PDF/image generation, tailoring rules engine or page updates.
+
+## Read only what is needed
+- `contracts.md`: authority for integration behavior, limits, errors and acceptance.
+- `contracts/HANDOVER.md`: upstream dictionary; `catalog-v1.json`: derived allowlist.
+- `contracts/llm-prompt.txt`: sole runtime instruction text. `README.md`: status and commands.
+- `examples/`: inspect the relevant fixture; `evidence/`: consult only relevant checks.
+Read the full contract once, then only relevant sections. Do not repeat requirements in prompts or reread unchanged large files. Report conflicts. Day 1: documentation only until authorized.
+
+## Implementation map
+- `src/input_validation.py`: load and strictly validate JSON; project selected rows.
+- `src/llm_transform.py`: one OpenAI wrapper and prompt; record usage.
+- `src/output_validation.py`: validate LLM result, build/validate Notion payload.
+- `src/notion_client.py`: preflight, create and validate receipt.
+- `src/registry.py`: persistent duplicate state (SQLite); `src/integration.py`: CLI orchestration.
+- `src/evidence.py`: sanitized run records if needed; `tests/`: focused pytest tests.
+Use small functions, descriptive snake_case, type hints, explicit imports, pure helpers, concise docstrings and comments explaining why. Keep main flow linear; DRY without premature abstraction. No hidden I/O or global mutable state.
+
+## Work method
+1. Check Git status and relevant contract; identify one bounded task.
+2. Add focused tests, implement minimal code, refactor with tests green. Inject API clients; tests use mocks and temporary paths. No network or credentials in tests.
+3. Run targeted tests; run the full suite before milestones. Report files changed, commands/results, blocker and next action. For errors: symptom, smallest confirming check, cause, fix. Close milestones with a four-line learning note only when useful.
+4. Keep README status current. No unrelated cleanup or broad rewrites. Do not claim unrun tests passed.
+
+## Commands (planned; README has full list)
+`python -m pip install -r requirements.txt` · `python -m pytest -q` · `python -m src.integration examples/three-piece.json --mock`. Default mock; no I/O on import. No installs or Git writes without permission.
+
+## Safety
+Never read, search, print, copy, modify or access real `.env`, secrets, environment dumps or customer data. Inspect `.env.example` only. User configures and executes live commands personally; never request pasted keys. No credential logging. Work in this repository only; do not touch the separate Atelier app. Invalid input/output must not reach Notion. Reserve before POST; uncertain delivery blocks replay. Follow contract retry and token limits; no hidden retries or AI repair loops.
+
+## Definition of done
+Meet the acceptance table in `contracts.md`: both valid exports, all six mandatory failures, deterministic facts, one confirmed delivery, persistent duplicate handling, sanitized evidence, reproducible README, 5–7 minute demo and submitted repository link. Label mocks and illustrative examples honestly. Aim for live delivery; document blockers if safe mock is necessary.

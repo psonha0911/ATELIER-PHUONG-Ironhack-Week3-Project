@@ -1,0 +1,50 @@
+{
+  "object": "page",
+  "id": "00000000-0000-4000-8000-000000000002",
+  "parent": {
+    "type": "data_source_id",
+    "data_source_id": "00000000-0000-4000-8000-000000000001"
+  },
+  "url": "https://www.notion.so/00000000000040008000000000000002",
+  "properties": {
+    "Name": {
+      "type": "title",
+      "title": [
+        {
+          "type": "text",
+          "text": {
+            "content": "AP — Three-piece suit — a2e0b03c"
+          }
+        }
+      ]
+    },
+    "Design ID": {
+      "type": "rich_text",
+      "rich_text": [
+        {
+          "type": "text",
+          "text": {
+            "content": "a2e0b03c-d8d2-41e8-963f-65c242fdd21f"
+          }
+        }
+      ]
+    },
+    "Content Hash": {
+      "type": "rich_text",
+      "rich_text": [
+        {
+          "type": "text",
+          "text": {
+            "content": "79baca5f7c12371c8c87af640af08339c19c0b17deda39d67a7ec8588fc60609"
+          }
+        }
+      ]
+    },
+    "Status": {
+      "type": "select",
+      "select": {
+        "name": "Awaiting tailor review"
+      }
+    }
+  }
+}
