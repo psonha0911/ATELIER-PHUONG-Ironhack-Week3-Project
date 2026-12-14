@@ -19,5 +19,11 @@ Static review only; no Python application, external calls, dependency installati
 
 Prompt and output schema overhead are excluded from this comparison. Actual API input/output tokens and elapsed time must be measured during live execution.
 
+## Day 1 review and approved corrections
+All six Ironhack Day 1 documentation requirements were met. The review reproduced both projection measurements and the illustrative request hash, verified all 78 grouped rows and found no obsolete destination references.
+
+- Corrected the acceptance checks to distinguish zero external calls for invalid source input from zero Notion writes for invalid LLM output or payloads after possible read-only preflight.
+- Added operator verification of synthetic, non-confidential source data before live transmission to either OpenAI or Notion.
+
 ## Remaining checks
-Codex review, Python dependency compatibility, Notion authentication/schema preflight, model support, all runtime tests, live result and delivery receipt. Day 1 documentation is ready for review, not a completed integration.
+Day 2 checks are pending for Python dependency compatibility, Notion authentication and schema, and runtime availability of the configured OpenAI model with the required strict structured output. The default remains `gpt-4o-mini`. Runtime tests, live generation and delivery verification remain outstanding.

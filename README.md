@@ -23,7 +23,7 @@ python -m src.integration --check-destination
 python -m src.integration examples/three-piece.json --mock
 python -m src.integration examples/three-piece.json --live
 ```
-Default is mock. `--validate-only` has no network; `--check-destination` is an explicit read-only Notion check, without LLM or writes. Mock uses no real credentials. Live requires explicit flag, synthetic input and operator confirmation before POST. Never execute live commands through the coding agent. All commands are targets until implemented and tested.
+Default is mock. `--validate-only` has no network; `--check-destination` is an explicit read-only Notion check, without LLM or writes. Mock uses no real credentials. Before running `--live`, verify that the entire export is synthetic and free of personal or confidential data. Review the summary against the original rows before confirming the Notion write. Never execute live commands through the coding agent. All commands are targets until implemented and tested.
 
 ## Configuration
 On Day 2, manually create a private Notion database `ATELIER PHUONG — Tailor Handover` with Name (title), Design ID (text), Content Hash (text), Status (select: Awaiting tailor review). Share only this database with an internal connection with read/insert capabilities. Obtain its **data source ID**, not the database ID. Copy `.env.example` to `.env` manually and enter credentials privately when needed. Never commit or paste secrets. See destination contract for the pinned API version and schema.
@@ -39,7 +39,7 @@ On Day 2, manually create a private Notion database `ATELIER PHUONG — Tailor H
 | Day | Result |
 |---|---|
 | 1 | Contracts, architecture, success criteria and scope review |
-| 2 | Input validation, Notion wrapper, mock write tests and user-run read-only preflight |
+| 2 | Input validation, Notion wrapper, mock write tests, user-run read-only preflight and OpenAI model availability and structured-output checks |
 | 3 | LLM, structured output, complete mock and confirmed live path |
 | 4 | Failure cases, duplicate safety, token/latency evidence and refactoring |
 | 5 | Clean setup, 5–7 minute demo, submission |

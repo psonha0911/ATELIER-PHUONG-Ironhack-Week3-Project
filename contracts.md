@@ -9,7 +9,9 @@ Source: existing offline ATELIER PHUONG handover JSON. Destination: one private 
 ```mermaid
 flowchart TD
   A[Offline Atelier app] -->|TB1: manual JSON export| B[Python: validate input and check registry]
-  B --> P[Live only: preflight destination]
+  B -->|Live| V{Operator verifies synthetic, non-confidential data?}
+  V -->|No| X
+  V -->|Yes| P[Preflight destination]
   P --> C[Select only explicit preferences]
   C -->|TB2: minimized request| D[External OpenAI API]
   D -->|TB2: untrusted JSON| E[Python: validate LLM response]
@@ -23,7 +25,9 @@ flowchart TD
   J -->|TB3: response| K[Validate receipt and persist result]
   K --> L[Local sanitized evidence]
 ```
-Invalid data stops before delivery. Every failure records sanitized evidence. Mock mode replaces both APIs and uses isolated registry state.
+Before a live submission makes any external call, the operator must verify that the entire export, including option labels, is synthetic and contains no personal or confidential data. This check covers both OpenAI and Notion. Schema validation alone cannot establish that the data is safe to share.
+
+Every failure records sanitized evidence. Mock mode replaces both APIs and uses isolated registry state.
 
 | Boundary | Risk | Protection |
 |---|---|---|
@@ -112,7 +116,7 @@ Official API references (reviewed for this Day 1 contract, live access untested)
 - https://developers.notion.com/reference/request-limits
 - https://developers.notion.com/reference/retrieve-page-markdown
 
-OpenAI API: https://platform.openai.com/docs/guides/structured-outputs (Responses structured output; model/account verification pending).
+OpenAI API: https://platform.openai.com/docs/guides/structured-outputs. Pending Day 2 check: verify that the configured model is available at runtime for the operator’s account and supports the required strict Responses output schema.
 
 ## Duplicate and error policy
 One page per source UUID per configured destination/mode. Hash canonical JSON containing schema_version, source, rules_revision and specifications (sort object keys and rows by field_id; preserve option array order; UTF-8, ensure_ascii=False, compact separators). Persist UUID + hash + target + state + page ID/URL in SQLite under runtime/, with unique UUID per destination/mode. Use separate mock and live state; test databases are temporary.
@@ -130,7 +134,7 @@ CLI modes are mutually exclusive: default/`--mock` (both APIs mocked, isolated r
 Use a local run ID, timestamp, mode, stage, outcome, error code and destination-write attempted flag. After input validation save synthetic source ID/hash, original rows and minimized LLM request; record actual result/usage and destination body without auth. Save sanitized receipt/status and page ID/URL after successful delivery. Persist pending state and request evidence before POST. Sanitize/redact or omit unsafe raw values and exceptions; never log auth headers, environment values or unvalidated input contents. Ignore runtime/ in Git; manually copy approved sanitized synthetic evidence into evidence/. Keep private URLs/workspace identifiers out of public evidence. Distinguish authored examples, mocks and live results.
 
 ## Acceptance and failure tests
-Implement the detailed six-case requirement even though the master guide's shorter definition of done mentions four. Test-first; use one fixture mutation per case and assert the destination client was not called on invalid data. Cover real failure behavior with injected mocks, not merely error strings.
+Cover all six cases below with test-first fixture mutations and injected mocks. Assert that invalid source input triggers zero external API calls, including preflight. Invalid LLM output or an invalid destination payload must trigger zero Notion write requests. Read-only preflight may already have occurred in those cases.
 
 | Required case | Expected error | Destination POST |
 |---|---|---|
