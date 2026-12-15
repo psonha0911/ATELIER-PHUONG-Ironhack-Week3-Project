@@ -1,0 +1,903 @@
+{
+  "catalog_schema_version": 1,
+  "source": "atelier_phuong",
+  "handover_schema_version": 1,
+  "rules_revision": "339c382",
+  "exporter_revision": "4ac6762",
+  "fields": {
+    "cut": {
+      "section": "Consultation",
+      "field_label": "Which cut would you like?",
+      "multiple": false,
+      "options": {
+        "men": "Men’s cut"
+      }
+    },
+    "use": {
+      "section": "Consultation",
+      "field_label": "Where will you wear it?",
+      "multiple": true,
+      "options": {
+        "explore": "Just exploring",
+        "daily": "Everyday",
+        "office": "Office",
+        "business": "Business",
+        "lounge": "Lounge suit",
+        "guest": "Wedding guest",
+        "party": "Wedding party",
+        "marry": "Getting married",
+        "casual": "Casual",
+        "smart": "Smart casual",
+        "summer": "Summer",
+        "travel": "Travel",
+        "evening": "Evening",
+        "ceremony": "Ceremony",
+        "formal": "Formal"
+      }
+    },
+    "climate": {
+      "section": "Consultation",
+      "field_label": "What climate do you dress for?",
+      "multiple": false,
+      "options": {
+        "mild": "Temperate",
+        "hot": "Hot",
+        "cold": "Cold"
+      }
+    },
+    "season": {
+      "section": "Consultation",
+      "field_label": "When will you wear it most?",
+      "multiple": false,
+      "options": {
+        "year": "All year",
+        "spring": "Spring",
+        "summer": "Summer",
+        "fall": "Autumn",
+        "winter": "Winter"
+      }
+    },
+    "frequency": {
+      "section": "Consultation",
+      "field_label": "How often will you wear it?",
+      "multiple": false,
+      "options": {
+        "occasional": "Occasionally",
+        "weekly": "Weekly",
+        "often": "Several times a week"
+      }
+    },
+    "priority": {
+      "section": "Consultation",
+      "field_label": "What matters most to you?",
+      "multiple": false,
+      "options": {
+        "versatile": "Versatility",
+        "comfort": "Comfort",
+        "statement": "Distinctive details"
+      }
+    },
+    "style": {
+      "section": "Consultation",
+      "field_label": "Which influences appeal to you?",
+      "multiple": true,
+      "options": {
+        "classic": "Classic",
+        "british": "British",
+        "italian": "Italian",
+        "naples": "Neapolitan",
+        "american": "American",
+        "french": "French",
+        "modern": "Contemporary",
+        "vintage": "Vintage",
+        "minimal": "Minimal",
+        "structured": "Structured",
+        "soft": "Soft",
+        "hybrid": "Hybrid"
+      }
+    },
+    "type": {
+      "section": "Consultation",
+      "field_label": "What shall we make?",
+      "multiple": false,
+      "options": {
+        "lounge": "Lounge suit"
+      }
+    },
+    "lower": {
+      "section": "Consultation",
+      "field_label": "Which lower garment?",
+      "multiple": false,
+      "options": {
+        "pants": "Trousers"
+      }
+    },
+    "pieces": {
+      "section": "Consultation",
+      "field_label": "Add a waistcoat?",
+      "multiple": false,
+      "options": {
+        "two": "Two pieces",
+        "three": "Three pieces"
+      }
+    },
+    "fit": {
+      "section": "Jacket",
+      "field_label": "How much room feels right?",
+      "multiple": false,
+      "options": {
+        "regular": "Balanced",
+        "slim": "Close",
+        "loose": "Relaxed"
+      }
+    },
+    "cloth": {
+      "section": "Cloth",
+      "field_label": "Which cloth interests you?",
+      "multiple": false,
+      "options": {
+        "worsted": "Worsted wool",
+        "woollen": "Woollen suiting",
+        "twist": "High-twist wool",
+        "flannel": "Flannel",
+        "tweed": "Tweed",
+        "linen": "Linen",
+        "cotton": "Cotton",
+        "silk": "Silk",
+        "mohair": "Wool & mohair",
+        "cashmere": "Cashmere",
+        "velvet": "Velvet",
+        "cord": "Corduroy",
+        "blend": "Wool & linen"
+      }
+    },
+    "color": {
+      "section": "Cloth",
+      "field_label": "Which base colour?",
+      "multiple": false,
+      "options": {
+        "navy": "Midnight navy",
+        "coal": "Charcoal",
+        "black": "Black",
+        "green": "Forest",
+        "tan": "Camel",
+        "ivory": "Ivory",
+        "wine": "Claret",
+        "grey": "Pearl grey",
+        "blue": "Marine",
+        "brown": "Walnut"
+      }
+    },
+    "pattern": {
+      "section": "Cloth",
+      "field_label": "Which pattern?",
+      "multiple": false,
+      "options": {
+        "plain": "Solid",
+        "pin": "Pinstripe",
+        "chalk": "Chalk stripe",
+        "glen": "Glen check",
+        "pow": "Prince of Wales",
+        "window": "Windowpane",
+        "herring": "Herringbone",
+        "tooth": "Houndstooth",
+        "eye": "Birdseye",
+        "texture": "Micro texture"
+      }
+    },
+    "scale": {
+      "section": "Cloth",
+      "field_label": "Pattern scale",
+      "multiple": false,
+      "options": {
+        "medium": "Medium",
+        "fine": "Fine",
+        "large": "Large"
+      }
+    },
+    "contrast": {
+      "section": "Cloth",
+      "field_label": "Contrast",
+      "multiple": false,
+      "options": {
+        "low": "Tonal",
+        "high": "Distinct"
+      }
+    },
+    "shade": {
+      "section": "Cloth",
+      "field_label": "Shade",
+      "multiple": false,
+      "options": {
+        "standard": "Original",
+        "pale": "Lighter",
+        "deep": "Deeper"
+      }
+    },
+    "temperature": {
+      "section": "Cloth",
+      "field_label": "Colour temperature",
+      "multiple": false,
+      "options": {
+        "neutral": "Neutral",
+        "warm": "Warm",
+        "cool": "Cool"
+      }
+    },
+    "breast": {
+      "section": "Jacket",
+      "field_label": "How should the jacket close?",
+      "multiple": false,
+      "options": {
+        "single": "Single-breasted",
+        "double": "Double-breasted"
+      }
+    },
+    "structure": {
+      "section": "Jacket",
+      "field_label": "How defined should the shoulders be?",
+      "multiple": false,
+      "options": {
+        "tailored": "Structured",
+        "soft": "Soft",
+        "bare": "Unstructured"
+      }
+    },
+    "canvas": {
+      "section": "Jacket",
+      "field_label": "How should the front be supported?",
+      "multiple": false,
+      "options": {
+        "half": "Half canvas",
+        "full": "Full canvas",
+        "fused": "Fused"
+      }
+    },
+    "waist": {
+      "section": "Jacket",
+      "field_label": "How defined should the waist be?",
+      "multiple": false,
+      "options": {
+        "shaped": "Moderate",
+        "straight": "Straight",
+        "strong": "Pronounced"
+      }
+    },
+    "length": {
+      "section": "Jacket",
+      "field_label": "Where should the jacket end?",
+      "multiple": false,
+      "options": {
+        "classic": "Classic",
+        "short": "Short",
+        "long": "Long"
+      }
+    },
+    "vent": {
+      "section": "Jacket",
+      "field_label": "How should the back open?",
+      "multiple": false,
+      "options": {
+        "side": "Twin vents",
+        "center": "Centre vent",
+        "none": "No vent"
+      }
+    },
+    "lining": {
+      "section": "Jacket",
+      "field_label": "How much lining?",
+      "multiple": false,
+      "options": {
+        "full": "Full",
+        "half": "Half",
+        "none": "Unlined"
+      }
+    },
+    "lapel": {
+      "section": "Lapels",
+      "field_label": "Which lapel shape?",
+      "multiple": false,
+      "options": {
+        "notch": "Notch",
+        "peak": "Peak",
+        "shawl": "Shawl"
+      }
+    },
+    "width": {
+      "section": "Lapels",
+      "field_label": "How wide should the lapels be?",
+      "multiple": false,
+      "options": {
+        "normal": "Balanced",
+        "narrow": "Narrow",
+        "wide": "Wide"
+      }
+    },
+    "facing": {
+      "section": "Lapels",
+      "field_label": "Which lapel finish?",
+      "multiple": false,
+      "options": {
+        "self": "Self cloth",
+        "satin": "Satin",
+        "grosgrain": "Grosgrain"
+      }
+    },
+    "sb": {
+      "section": "Finishing",
+      "field_label": "How many front buttons?",
+      "multiple": false,
+      "options": {
+        "two": "Two",
+        "one": "One",
+        "three": "Three"
+      }
+    },
+    "db": {
+      "section": "Finishing",
+      "field_label": "Which double-breasted layout?",
+      "multiple": false,
+      "options": {
+        "six2": "6 × 2",
+        "four2": "4 × 2",
+        "six1": "6 × 1"
+      }
+    },
+    "buttons": {
+      "section": "Finishing",
+      "field_label": "Which buttons?",
+      "multiple": false,
+      "options": {
+        "horn": "Horn",
+        "covered": "Cloth covered",
+        "metal": "Brass"
+      }
+    },
+    "pocket": {
+      "section": "Finishing",
+      "field_label": "Which hip pockets?",
+      "multiple": false,
+      "options": {
+        "flap": "Flap",
+        "jet": "Jetted",
+        "patch": "Patch",
+        "slant": "Slanted flap"
+      }
+    },
+    "ticket": {
+      "section": "Finishing",
+      "field_label": "Add a ticket pocket?",
+      "multiple": false,
+      "options": {
+        "no": "No",
+        "yes": "Yes"
+      }
+    },
+    "sleeve": {
+      "section": "Finishing",
+      "field_label": "How many cuff buttons?",
+      "multiple": false,
+      "options": {
+        "four": "4",
+        "three": "3",
+        "one": "1"
+      }
+    },
+    "rise": {
+      "section": "Trousers",
+      "field_label": "Where should the trousers sit?",
+      "multiple": false,
+      "options": {
+        "mid": "Mid",
+        "high": "High",
+        "low": "Low"
+      }
+    },
+    "band": {
+      "section": "Trousers",
+      "field_label": "How should the waistband fasten?",
+      "multiple": false,
+      "options": {
+        "loops": "Belt loops",
+        "adjust": "Buckle side tabs",
+        "extended": "Extended tab",
+        "gurkha": "Gurkha",
+        "plain": "Clean",
+        "tab": "Button side tabs"
+      }
+    },
+    "pleat": {
+      "section": "Trousers",
+      "field_label": "How many pleats per side?",
+      "multiple": false,
+      "options": {
+        "flat": "Flat front",
+        "one": "Single",
+        "two": "Double"
+      }
+    },
+    "direction": {
+      "section": "Trousers",
+      "field_label": "Which way should folds open?",
+      "multiple": false,
+      "options": {
+        "forward": "Inwards · forward",
+        "reverse": "Outwards · reverse"
+      }
+    },
+    "leg": {
+      "section": "Trousers",
+      "field_label": "Which leg line?",
+      "multiple": false,
+      "options": {
+        "straight": "Straight",
+        "taper": "Tapered",
+        "wide": "Wide"
+      }
+    },
+    "break": {
+      "section": "Trousers",
+      "field_label": "How much fabric at the shoe?",
+      "multiple": false,
+      "options": {
+        "slight": "Slight break",
+        "none": "No break",
+        "full": "Full break"
+      }
+    },
+    "turn": {
+      "section": "Trousers",
+      "field_label": "Turn up the hem?",
+      "multiple": false,
+      "options": {
+        "no": "Plain",
+        "small": "Shallow",
+        "deep": "Deep"
+      }
+    },
+    "vest": {
+      "section": "Waistcoat",
+      "field_label": "How should the waistcoat close?",
+      "multiple": false,
+      "options": {
+        "single": "Single",
+        "double": "Double"
+      }
+    },
+    "vestColor": {
+      "section": "Waistcoat",
+      "field_label": "Which waistcoat colour?",
+      "multiple": false,
+      "options": {
+        "self": "Matching cloth",
+        "grey": "Grey",
+        "ivory": "Ivory",
+        "wine": "Claret",
+        "white": "White"
+      }
+    },
+    "neck": {
+      "section": "Waistcoat",
+      "field_label": "Which neckline?",
+      "multiple": false,
+      "options": {
+        "v": "Classic V",
+        "low": "Low V",
+        "u": "Low U",
+        "high": "High V"
+      }
+    },
+    "vestLapel": {
+      "section": "Waistcoat",
+      "field_label": "Lapels on the waistcoat?",
+      "multiple": false,
+      "options": {
+        "none": "None",
+        "shawl": "Shawl",
+        "peak": "Peak",
+        "notch": "Notch"
+      }
+    },
+    "vestCount": {
+      "section": "Waistcoat",
+      "field_label": "How many rows of buttons?",
+      "multiple": false,
+      "options": {
+        "five": {
+          "single": "5 buttons",
+          "double": "5 × 2 = 10 buttons"
+        },
+        "six": {
+          "single": "6 buttons",
+          "double": "6 × 2 = 12 buttons"
+        },
+        "three": {
+          "single": "3 buttons",
+          "double": "3 × 2 = 6 buttons"
+        },
+        "four": {
+          "single": "4 buttons",
+          "double": "4 × 2 = 8 buttons"
+        },
+        "two": {
+          "single": "2 buttons",
+          "double": "2 × 2 = 4 buttons"
+        }
+      },
+      "label_context": "vest",
+      "neutral_button_rows": {
+        "five": 5,
+        "six": 6,
+        "three": 3,
+        "four": 4,
+        "two": 2
+      },
+      "delegated_vest_fallback": "single",
+      "missing_vest": "reject",
+      "validation_notes": [
+        "A three-piece handover includes both vest and vestCount. A two-piece handover omits both. Reject a vestCount row without a vest row.",
+        "For a selected or suggested vest, use the vest option ID to choose the label variant. For a delegated vest, use delegated_vest_fallback only to validate the label. Keep the closure undecided and describe the neutral number of button rows without inferring a total button count.",
+        "A delegated vestCount has empty option_ids and option_labels. Never infer a row count from a fallback."
+      ]
+    },
+    "pad": {
+      "section": "Jacket",
+      "field_label": "Padding",
+      "multiple": false,
+      "options": {
+        "regular": "Medium",
+        "thin": "Thin",
+        "thick": "Thick",
+        "none": "None"
+      }
+    },
+    "extend": {
+      "section": "Jacket",
+      "field_label": "Shoulder reach",
+      "multiple": false,
+      "options": {
+        "natural": "Natural",
+        "extended": "Extended"
+      }
+    },
+    "head": {
+      "section": "Jacket",
+      "field_label": "Sleeve head",
+      "multiple": false,
+      "options": {
+        "plain": "Smooth",
+        "rope": "Roped"
+      }
+    },
+    "drape": {
+      "section": "Jacket",
+      "field_label": "Chest drape",
+      "multiple": false,
+      "options": {
+        "clean": "Clean",
+        "full": "Full"
+      }
+    },
+    "stance": {
+      "section": "Jacket",
+      "field_label": "Button point",
+      "multiple": false,
+      "options": {
+        "normal": "Natural",
+        "high": "High",
+        "low": "Low"
+      }
+    },
+    "quarters": {
+      "section": "Jacket",
+      "field_label": "Front quarters",
+      "multiple": false,
+      "options": {
+        "round": "Rounded",
+        "open": "Open",
+        "square": "Square"
+      }
+    },
+    "arm": {
+      "section": "Jacket",
+      "field_label": "Sleeve length",
+      "multiple": false,
+      "options": {
+        "normal": "Standard",
+        "short": "Short",
+        "long": "Long"
+      }
+    },
+    "gorge": {
+      "section": "Lapels",
+      "field_label": "Gorge height",
+      "multiple": false,
+      "options": {
+        "mid": "Medium",
+        "high": "High",
+        "low": "Low"
+      }
+    },
+    "angle": {
+      "section": "Lapels",
+      "field_label": "Gorge angle",
+      "multiple": false,
+      "options": {
+        "flat": "Gentle",
+        "steep": "Steep"
+      }
+    },
+    "belly": {
+      "section": "Lapels",
+      "field_label": "Lapel edge",
+      "multiple": false,
+      "options": {
+        "flat": "Straight",
+        "curved": "Curved"
+      }
+    },
+    "roll": {
+      "section": "Lapels",
+      "field_label": "Lapel roll",
+      "multiple": false,
+      "options": {
+        "soft": "Soft",
+        "pressed": "Pressed"
+      }
+    },
+    "flower": {
+      "section": "Lapels",
+      "field_label": "Lapel buttonhole",
+      "multiple": false,
+      "options": {
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "welt": {
+      "section": "Finishing",
+      "field_label": "Breast pocket",
+      "multiple": false,
+      "options": {
+        "straight": "Straight",
+        "boat": "Barchetta"
+      }
+    },
+    "spacing": {
+      "section": "Finishing",
+      "field_label": "Cuff spacing",
+      "multiple": false,
+      "options": {
+        "spaced": "Spaced",
+        "kiss": "Kissing"
+      }
+    },
+    "working": {
+      "section": "Finishing",
+      "field_label": "Cuff buttonholes",
+      "multiple": false,
+      "options": {
+        "no": "Decorative",
+        "yes": "Working"
+      }
+    },
+    "finish": {
+      "section": "Finishing",
+      "field_label": "Button finish",
+      "multiple": false,
+      "options": {
+        "matte": "Matte",
+        "shine": "Polished"
+      }
+    },
+    "tone": {
+      "section": "Finishing",
+      "field_label": "Horn colour",
+      "multiple": false,
+      "options": {
+        "dark": "Dark",
+        "light": "Light"
+      }
+    },
+    "stitch": {
+      "section": "Finishing",
+      "field_label": "Lapel stitching",
+      "multiple": false,
+      "options": {
+        "none": "None",
+        "pick": "Pick",
+        "edge": "Edge"
+      }
+    },
+    "inside": {
+      "section": "Finishing",
+      "field_label": "Inside pockets",
+      "multiple": false,
+      "options": {
+        "one": "1",
+        "two": "2"
+      }
+    },
+    "liningColor": {
+      "section": "Finishing",
+      "field_label": "Lining colour",
+      "multiple": false,
+      "options": {
+        "wine": "Claret",
+        "navy": "Navy",
+        "grey": "Grey"
+      }
+    },
+    "liningPattern": {
+      "section": "Finishing",
+      "field_label": "Lining pattern",
+      "multiple": false,
+      "options": {
+        "plain": "Solid",
+        "pin": "Stripe"
+      }
+    },
+    "liningFiber": {
+      "section": "Finishing",
+      "field_label": "Lining material",
+      "multiple": false,
+      "options": {
+        "cupro": "Cupro",
+        "silk": "Silk"
+      }
+    },
+    "bandWidth": {
+      "section": "Trousers",
+      "field_label": "Band depth",
+      "multiple": false,
+      "options": {
+        "regular": "Regular",
+        "wide": "Wide"
+      }
+    },
+    "braces": {
+      "section": "Trousers",
+      "field_label": "Suspender buttons",
+      "multiple": false,
+      "options": {
+        "no": "None",
+        "yes": "External"
+      }
+    },
+    "thigh": {
+      "section": "Trousers",
+      "field_label": "Thigh ease",
+      "multiple": false,
+      "options": {
+        "normal": "Regular",
+        "room": "Extra"
+      }
+    },
+    "opening": {
+      "section": "Trousers",
+      "field_label": "Hem width",
+      "multiple": false,
+      "options": {
+        "normal": "Regular",
+        "small": "Narrow",
+        "wide": "Wide"
+      }
+    },
+    "frontPocket": {
+      "section": "Trousers",
+      "field_label": "Front pockets",
+      "multiple": false,
+      "options": {
+        "slash": "Slash",
+        "vertical": "Vertical"
+      }
+    },
+    "rearPocket": {
+      "section": "Trousers",
+      "field_label": "Rear pockets",
+      "multiple": false,
+      "options": {
+        "jet": "Jetted",
+        "flap": "Flap",
+        "none": "None"
+      }
+    },
+    "crease": {
+      "section": "Trousers",
+      "field_label": "Pressed crease",
+      "multiple": false,
+      "options": {
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "points": {
+      "section": "Waistcoat",
+      "field_label": "Waistcoat hem",
+      "multiple": false,
+      "options": {
+        "pointed": "Pointed",
+        "square": "Straight",
+        "round": "Rounded"
+      }
+    },
+    "vestLength": {
+      "section": "Waistcoat",
+      "field_label": "Waistcoat length",
+      "multiple": false,
+      "options": {
+        "normal": "Standard",
+        "long": "Long",
+        "short": "Short"
+      }
+    },
+    "vestFit": {
+      "section": "Waistcoat",
+      "field_label": "Waistcoat fit",
+      "multiple": false,
+      "options": {
+        "fitted": "Fitted",
+        "easy": "Easy"
+      }
+    },
+    "vestPocket": {
+      "section": "Waistcoat",
+      "field_label": "Waistcoat pockets",
+      "multiple": false,
+      "options": {
+        "jet": "Welt pair",
+        "flap": "Flaps",
+        "welt": "Three welts"
+      }
+    },
+    "back": {
+      "section": "Waistcoat",
+      "field_label": "Waistcoat back",
+      "multiple": false,
+      "options": {
+        "satin": "Satin",
+        "self": "Same cloth",
+        "strap": "Backless straps"
+      }
+    },
+    "adjuster": {
+      "section": "Waistcoat",
+      "field_label": "Back adjuster",
+      "multiple": false,
+      "options": {
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "vestStance": {
+      "section": "Waistcoat",
+      "field_label": "Where should the first waistcoat button sit?",
+      "multiple": false,
+      "options": {
+        "natural": "Standard",
+        "high": "Higher",
+        "low": "Lower"
+      }
+    },
+    "vestWidth": {
+      "section": "Waistcoat",
+      "field_label": "How broad should the waistcoat lapel be?",
+      "multiple": false,
+      "options": {
+        "standard": "Balanced",
+        "slim": "Slim",
+        "wide": "Wide"
+      }
+    },
+    "vestMaterial": {
+      "section": "Waistcoat",
+      "field_label": "Which contrasting fabric?",
+      "multiple": false,
+      "options": {
+        "wool": "Plain wool",
+        "silk": "Silk",
+        "pique": "Cotton piqué"
+      }
+    }
+  }
+}

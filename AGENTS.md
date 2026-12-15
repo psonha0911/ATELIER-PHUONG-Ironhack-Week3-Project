@@ -5,7 +5,8 @@ Integrate offline ATELIER PHUONG handover JSON with one private Notion data sour
 
 ## Read only what is needed
 - `contracts.md`: authority for integration behavior, limits, errors and acceptance.
-- `contracts/HANDOVER.md`: upstream dictionary; `catalog-v1.json`: derived allowlist.
+- `contracts/HANDOVER.md` documents the export. Use only `contracts/atelier-handover-catalog-339c382.json` at runtime for IDs, English labels, multiplicity and vestCount context. Keep mappings in the generated catalog.
+- Use delegated vest fallback only for label validation. Preserve original rows. For a selected vestCount with an unselected closure, project neutral button rows without inferring closure or total buttons.
 - `contracts/llm-prompt.txt`: sole runtime instruction text. `README.md`: status and commands.
 - `examples/`: inspect the relevant fixture; `evidence/`: consult only relevant checks.
 Read the full contract once, then only relevant sections. Do not repeat requirements in prompts or reread unchanged large files. Report conflicts. Day 1: documentation only until authorized.

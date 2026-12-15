@@ -93,14 +93,15 @@ def test_invalid_root(tmp_path: Path, design: dict, key: str, value: object) -> 
     ("cloth", {"option_ids": [1]}), ("cloth", {"option_labels": [False]}),
     ("cloth", {"option_labels": "Twist"}), ("cloth", {"option_labels": []}),
     ("cloth", {"option_ids": [], "option_labels": []}),
-    ("cloth", {"option_ids": ["silk", "twist"], "option_labels": ["a", "b"]}),
+    ("cloth", {"option_ids": ["silk", "twist"], "option_labels": ["Silk", "High-twist wool"]}),
     ("canvas", {"option_ids": ["half"], "option_labels": ["Half"]}),
     ("use", {"option_ids": ["travel", "travel"]}),
     ("use", {"option_ids": ["explore", "travel"]}),
-    ("pieces", {"option_ids": ["two"]}), ("lower", {"status": "suggested"}),
+    ("pieces", {"option_ids": ["two"], "option_labels": ["Two pieces"]}),
+    ("lower", {"status": "suggested"}),
     ("cut", {"option_ids": ["women"]}), ("type", {"option_ids": ["other"]}),
-    ("breast", {"status": "suggested", "option_ids": ["double"]}),
-    ("pleat", {"option_ids": ["flat"]}),
+    ("breast", {"status": "suggested", "option_ids": ["double"], "option_labels": ["Double-breasted"]}),
+    ("pleat", {"option_ids": ["flat"], "option_labels": ["Flat front"]}),
 ])
 def test_invalid_row(tmp_path: Path, design: dict, field: str, changes: dict) -> None:
     row(design, field).update(changes)
@@ -118,7 +119,7 @@ def test_invalid_label(tmp_path: Path, design: dict, label: str) -> None:
 
 @pytest.mark.parametrize("missing", [
     "cut", "type", "lower", "pieces", "Cloth", "Jacket", "Lapels",
-    "Finishing", "Trousers", "Waistcoat",
+    "Finishing", "Trousers", "Waistcoat", "vest", "vestCount",
 ])
 def test_required_rows(tmp_path: Path, design: dict, missing: str) -> None:
     design["specifications"] = [
@@ -162,13 +163,13 @@ def test_duplicate_style(tmp_path: Path) -> None:
 
 
 def test_explore_alone(tmp_path: Path, design: dict) -> None:
-    row(design, "use").update(option_ids=["explore"], option_labels=["Explore"])
+    row(design, "use").update(option_ids=["explore"], option_labels=["Just exploring"])
     assert load_handover(write_design(tmp_path, design)).model_dump() == design
 
 
 def test_single_breast_with_db(tmp_path: Path) -> None:
     design = json.loads((EXAMPLES / "two-piece.json").read_bytes())
-    row(design, "breast")["option_ids"] = ["single"]
+    row(design, "breast").update(option_ids=["single"], option_labels=["Single-breasted"])
     with pytest.raises(InputError, match="db"):
         load_handover(write_design(tmp_path, design))
 
@@ -177,5 +178,52 @@ def test_preserve_labels_and_no_inference(tmp_path: Path, design: dict) -> None:
     for field in ("breast", "pleat"):
         row(design, field).update(status="delegated", option_ids=[], option_labels=[])
     design["specifications"].remove(row(design, "use"))
-    row(design, "cloth")["option_labels"] = [" " + "é" * 158 + " "]
     assert load_handover(write_design(tmp_path, design)).model_dump() == design
+
+
+@pytest.mark.parametrize("field,labels", [
+    ("cloth", ["Worsted wool"]), ("cloth", ["High-twist wool "]),
+    ("cut", ["Men's cut"]), ("use", ["Business", "Travel"]),
+])
+def test_exact_ordered_labels(tmp_path: Path, design: dict, field: str, labels: list[str]) -> None:
+    row(design, field)["option_labels"] = labels
+    with pytest.raises(InputError, match=field) as error:
+        load_handover(write_design(tmp_path, design))
+    assert labels[0] not in str(error.value)
+
+
+@pytest.mark.parametrize("status", ["selected", "suggested"])
+def test_double_vest_context(tmp_path: Path, design: dict, status: str) -> None:
+    vest = row(design, "vest")
+    vest.update(status=status, option_ids=["double"], option_labels=["Double"])
+    # Resolve the context by field ID even when the count appears first.
+    design["specifications"].remove(vest)
+    design["specifications"].append(vest)
+    with pytest.raises(InputError, match="vestCount"):
+        load_handover(write_design(tmp_path, design))
+    row(design, "vestCount").update(option_ids=["three"], option_labels=["3 × 2 = 6 buttons"])
+    result = load_handover(write_design(tmp_path, design))
+    assert result.neutral_button_rows == 3
+    assert result.model_dump() == design
+
+
+def test_delegated_vest_validates_only_fallback_label(tmp_path: Path, design: dict) -> None:
+    row(design, "vest").update(status="delegated", option_ids=[], option_labels=[])
+    count = row(design, "vestCount")
+    count["status"] = "selected"
+    result = load_handover(write_design(tmp_path, design))
+    assert result.neutral_button_rows == 5
+    assert result.model_dump() == design
+    count["option_labels"] = ["5 × 2 = 10 buttons"]
+    with pytest.raises(InputError, match="vestCount"):
+        load_handover(write_design(tmp_path, design))
+
+
+def test_delegated_count_still_requires_vest(tmp_path: Path, design: dict) -> None:
+    row(design, "vestCount").update(status="delegated", option_ids=[], option_labels=[])
+    result = load_handover(write_design(tmp_path, design))
+    assert result.neutral_button_rows is None
+    assert result.model_dump() == design
+    design["specifications"].remove(row(design, "vest"))
+    with pytest.raises(InputError, match="INPUT_MISSING_FIELD.*vest"):
+        load_handover(write_design(tmp_path, design))

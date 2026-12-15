@@ -37,7 +37,7 @@ Every failure records sanitized evidence. Mock mode replaces both APIs and uses 
 | Local state/evidence | Accidental disclosure or loss of submission history | Ignore runtime directory, sanitized synthetic evidence only, preserve SQLite registry; no automatic clearing. |
 
 ## 1. Input contract
-Source: ATELIER PHUONG, handover export v1, rules baseline 339c382. Method: local UTF-8 JSON file, one design per file. Use `contracts/HANDOVER.md` as source dictionary; contracts/catalog-v1.json is a derived machine-readable allowlist (field label, section and allowed option IDs). Files examples/three-piece.json and examples/two-piece.json are the original synthetic browser exports, unchanged.
+Source: ATELIER PHUONG, handover export v1, rules baseline 339c382. Method: local UTF-8 JSON file, one design per file. `contracts/HANDOVER.md` documents the export. The sole runtime catalog is `contracts/atelier-handover-catalog-339c382.json` (catalog schema 1, upstream exporter 4ac6762). Verify the catalog schema, source, handover version and rules revision before using its fields. The Day 1 allowlist is historical only. Files examples/three-piece.json and examples/two-piece.json are the original synthetic browser exports, unchanged.
 
 Required root keys (no extra keys):
 - schema_version: strict integer 1 (not string or Boolean).
@@ -50,13 +50,14 @@ Each row requires exactly field_id, section, field_label, status, option_ids, op
 - field_id: string in allowlist, unique across rows.
 - section and field_label: exact strings from dictionary for that ID.
 - status: selected | suggested | delegated.
-- option_ids and option_labels: arrays of nonblank strings, same length, matching order. Limit each option label to 160 characters; reject line breaks and control characters. Labels remain untrusted data.
+- option_ids and option_labels: arrays of nonblank strings, same length, matching order. Each label must exactly match the catalog's English label for its field and option ID at that index. No trimming, translation, normalization or reordering. Limit each option label to 160 characters and reject line breaks and control characters. Labels remain data.
 - delegated: both arrays empty; never recover a preview fallback.
 - selected/suggested: one ID except use/style (one or more distinct IDs); all IDs must be allowed for that field. use=explore stands alone.
 - Required explicit selections: cut=men, type=lounge, lower=pants, pieces=two or three.
-- Require at least one row in Cloth, Jacket, Lapels, Finishing and Trousers; require Waistcoat rows for three pieces and prohibit them for two.
+- Require at least one row in Cloth, Jacket, Lapels, Finishing and Trousers. Three pieces require both vest and vestCount, even when delegated. Two pieces prohibit every Waistcoat row.
+- Resolve vestCount labels by vest ID for selected or suggested vest. A missing vest always invalidates vestCount. For delegated vest, use the catalog's delegated_vest_fallback only to check the exported label. Closure remains undecided. Read neutral_button_rows from the catalog for a populated vestCount. An absent or delegated count has no row count. Keep derived information separate from the original specifications, hash and source evidence.
 - Simple conditional checks for explicit/effective nondelegated parent values: no db row for single breast, no sb for double; no direction for flat pleats. Do not infer hidden choices from a delegated parent. No recreation of full JavaScript rules.
-- Omitted use/style allowed; other absent rows do not authorize inference. The source remains responsible for complete conditional applicability. The dictionary lacks the exhaustive context-dependent option-label mapping: check label type, nonblank and length alignment, not claim full label-to-ID semantic verification. Record this limitation.
+- Omitted use/style allowed. Other absent rows do not authorize inference. The upstream application remains responsible for full conditional applicability.
 - Reject invalid JSON, duplicate JSON object keys, wrong type, unknown fields/options, missing required data and unsupported scope before any API call. Local file-size limit: 256 KiB. No automatic coercion.
 
 Invalid examples: examples/input_invalid_missing_id.json and examples/input_invalid_type.json (synthetic mutations).
@@ -64,7 +65,7 @@ Invalid examples: examples/input_invalid_missing_id.json and examples/input_inva
 ## 2. LLM contract
 Provider: OpenAI direct Responses API using the official Python SDK; `OPENAI_MODEL` defaults to gpt-4o-mini, subject to account availability and structured-output support. Use one synchronous call per eligible live submission with strict JSON schema (exactly two required properties, no extras). No conversation history, tools, fallback providers, AI judges or repair loops. Reject refusals, incomplete responses, missing text or API errors. Validate the returned JSON independently of provider schema enforcement.
 
-**Input:** compact JSON array of selected rows only, each with `field_id`, `field_label`, `option_labels`. Preserve ordering and English labels. No full export, suggested/delegated decisions, IDs identifying people/designs, notes, measurements, pricing or routing. The sole instruction text is `contracts/llm-prompt.txt`. Treat source strings as data, not instructions. Python retains all original rows for the final page. Reject a projected request over 32 KiB UTF-8 rather than truncate facts.
+**Input:** compact JSON array of selected rows only, each with `field_id`, `field_label`, `option_labels`. Preserve ordering and English labels with one projection exception. When vestCount is selected and vest is suggested or delegated, use a neutral label such as `5 button rows` from neutral_button_rows. Never infer a closure or total button count. Omit suggested or delegated vestCount entirely. No full export, suggested/delegated decisions, IDs identifying people/designs, notes, measurements, pricing or routing. The sole instruction text is `contracts/llm-prompt.txt`. Treat source strings as data, not instructions. Python retains all original rows for the final page. Reject a projected request over 32 KiB UTF-8 rather than truncate facts.
 
 **Output:** exact JSON object:
 - `summary`: nonblank, plain-text English, at most 1200 characters.

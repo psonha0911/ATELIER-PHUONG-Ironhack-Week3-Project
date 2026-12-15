@@ -4,7 +4,7 @@ Ironhack AI Consulting & Integration Bootcamp · Project 1
 ## Problem and solution
 Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
 
-**Status (Day 2, Phase 2)** — Offline source loading and input validation are implemented. Both original exports pass unchanged. See [validation results](evidence/day2-input-validation.md) and [contracts.md](contracts.md). The CLI, API clients and submission registry are still planned.
+**Status (Day 2, Phase 2)** — Offline input validation now checks exact English option labels. Both original exports pass unchanged. See [initial validation](evidence/day2-input-validation.md), [catalog verification](evidence/day2-option-labels.md) and [contracts.md](contracts.md). The CLI, API clients and submission registry are still planned.
 
 ## Setup and offline tests
 Target Python 3.11+. The existing `Day_1` Conda environment has Python 3.14.6 and all five packages pinned in [requirements.txt](requirements.txt). From the repository root in a Conda-enabled shell, run the following commands.
@@ -28,6 +28,10 @@ python -c "from pathlib import Path; from src.input_validation import load_hando
 
 Expected output is `78`. Use `examples/two-piece.json` for the 66-row export. Call `load_handover(path)` for all file, schema, catalog and scope checks. It returns a Pydantic model whose `model_dump()` preserves the parsed input. Rejected inputs raise `InputError` with a stable `code` and a short diagnostic.
 
+The [upstream catalog](contracts/atelier-handover-catalog-339c382.json) supplies all runtime field and option mappings. Each label must match its ordered ID exactly. Three-piece exports require both `vest` and `vestCount`. When closure is delegated, the exporter’s fallback only validates the label. The closure remains undecided.
+
+`handover.neutral_button_rows` exposes the catalog row count separately from the original JSON. It is `None` for an absent or delegated count. A future summary may use it only for a selected count. Suggested or delegated closures cannot establish a customer's chosen closure or total buttons.
+
 ## Planned CLI (not implemented yet)
 ```bash
 python -m src.integration examples/three-piece.json --validate-only
@@ -42,7 +46,7 @@ On Day 2, manually create a private Notion database `ATELIER PHUONG — Tailor H
 
 ## File map
 - `AGENTS.md`: concise coding-agent instructions; `contracts.md`: canonical integration contract.
-- `contracts/`: original dictionary, derived catalog and compact LLM prompt.
+- `contracts/` contains the upstream dictionary, generated runtime catalog, historical Day 1 allowlist and compact LLM prompt.
 - `examples/`: original synthetic exports, invalid fixtures and clearly marked illustrative/mock API data.
 - `src/input_validation.py` and `tests/test_input_validation.py` implement and test offline validation. `evidence/` contains sanitized check results.
 - `.env.example`, `.gitignore`: configuration names and exclusions; `runtime/`: ignored local registry and run records (created later).
@@ -57,4 +61,4 @@ On Day 2, manually create a private Notion database `ATELIER PHUONG — Tailor H
 | 5 | Clean setup, 5–7 minute demo, submission |
 
 ## Limitations
-Synthetic men's two-/three-piece lounge suits only. The source app owns full garment applicability and option-label semantics. Validation checks option IDs, label format and array alignment. It cannot verify every label's meaning or establish whether an export contains personal data. Fresh installation, other Python versions, live API permissions and model availability remain untested. Future delivery assumes one operator, human review and an intact local registry.
+Synthetic men's two-/three-piece lounge suits only. Label checks are specific to the pinned English catalog. Full garment applicability belongs to the source app. Operators must still verify that exports are synthetic and free of personal data. Fresh installation, other Python versions, live API permissions and model availability remain untested. Future delivery assumes one operator, human review and an intact local registry.

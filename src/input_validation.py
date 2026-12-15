@@ -2,14 +2,16 @@
 
 import json
 from pathlib import Path
-from typing import Literal, Never, TypedDict
+from typing import Literal, Never, NotRequired, TypedDict
 from unicodedata import category
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError
 
 
-CATALOG_PATH = Path(__file__).resolve().parents[1] / "contracts" / "catalog-v1.json"
+CATALOG_PATH = (
+    Path(__file__).resolve().parents[1] / "contracts" / "atelier-handover-catalog-339c382.json"
+)
 MAX_BYTES = 256 * 1024
 
 
@@ -23,8 +25,11 @@ class InputError(ValueError):
 
 class CatalogEntry(TypedDict):
     section: str
-    label: str
-    options: list[str]
+    field_label: str
+    multiple: bool
+    options: dict[str, str | dict[str, str]]
+    delegated_vest_fallback: NotRequired[str]
+    neutral_button_rows: NotRequired[dict[str, int]]
 
 
 class StrictModel(BaseModel):
@@ -46,6 +51,12 @@ class Handover(StrictModel):
     rules_revision: Literal["339c382"]
     design_id: str
     specifications: list[Specification] = Field(min_length=1, max_length=84)
+    _neutral_button_rows: int | None = PrivateAttr(default=None)
+
+    @property
+    def neutral_button_rows(self) -> int | None:
+        """Catalog row count, separate from the source and its selection status."""
+        return self._neutral_button_rows
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -120,7 +131,7 @@ def _check_options(row: Specification, entry: CatalogEntry) -> None:
         if ids:
             raise InputError(f"{field}: delegated options must be empty")
         return
-    if not ids or (field not in {"use", "style"} and len(ids) != 1):
+    if not ids or (not entry["multiple"] and len(ids) != 1):
         raise InputError(f"{field}: invalid option count")
     if len(set(ids)) != len(ids) or any(key not in entry["options"] for key in ids):
         raise InputError(f"{field}: unknown or duplicate option ID")
@@ -128,6 +139,9 @@ def _check_options(row: Specification, entry: CatalogEntry) -> None:
         raise InputError("use: explore must stand alone")
     if not all(map(_valid_label, row.option_labels)):
         raise InputError(f"{field}: invalid option label")
+    # vestCount needs the validated closure row, which may appear later.
+    if field != "vestCount" and row.option_labels != [entry["options"][key] for key in ids]:
+        raise InputError(f"{field}: option labels do not match ordered IDs")
 
 
 def _index_rows(
@@ -142,7 +156,7 @@ def _index_rows(
         if field in by_id:
             raise InputError(f"duplicate field_id: {field}")
         entry = catalog[field]
-        if row.section != entry["section"] or row.field_label != entry["label"]:
+        if row.section != entry["section"] or row.field_label != entry["field_label"]:
             raise InputError(f"{field}: section or field_label differs from catalog")
         _check_options(row, entry)
         by_id[field] = row
@@ -150,7 +164,7 @@ def _index_rows(
 
 
 def _check_scope(rows: dict[str, Specification]) -> None:
-    # The v1 catalog restricts these four fields to the supported suit options.
+    required = {"Cloth", "Jacket", "Lapels", "Finishing", "Trousers"}
     for field in ("cut", "type", "lower", "pieces"):
         if field not in rows:
             raise InputError(f"{field} is required", "INPUT_MISSING_FIELD")
@@ -158,14 +172,30 @@ def _check_scope(rows: dict[str, Specification]) -> None:
             raise InputError(f"{field} must be explicitly selected")
 
     sections = {row.section for row in rows.values()}
-    required = {"Cloth", "Jacket", "Lapels", "Finishing", "Trousers"}
     if rows["pieces"].option_ids == ["three"]:
-        required.add("Waistcoat")
+        for field in ("vest", "vestCount"):
+            if field not in rows:
+                raise InputError(f"{field} is required for three pieces", "INPUT_MISSING_FIELD")
     elif "Waistcoat" in sections:
         raise InputError("two-piece suit cannot include Waistcoat rows")
     if missing := required - sections:
         names = ", ".join(sorted(missing))
         raise InputError(f"missing sections: {names}", "INPUT_MISSING_FIELD")
+
+
+def _check_vest_count(rows: dict[str, Specification], entry: CatalogEntry) -> int | None:
+    count = rows.get("vestCount")
+    if count is None or count.status == "delegated":
+        return None
+
+    vest = rows["vest"]
+    # The exporter's fallback selects a spelling only. It never resolves a closure.
+    context = entry["delegated_vest_fallback"] if vest.status == "delegated" else vest.option_ids[0]
+    key = count.option_ids[0]
+    variants = entry["options"][key]
+    if not isinstance(variants, dict) or count.option_labels[0] != variants[context]:
+        raise InputError("vestCount: option label does not match ID and vest context")
+    return entry["neutral_button_rows"][key]
 
 
 def _check_conditions(rows: dict[str, Specification]) -> None:
@@ -179,6 +209,23 @@ def _check_conditions(rows: dict[str, Specification]) -> None:
             raise InputError(f"{forbidden} conflicts with {parent}={option}")
 
 
+def _load_catalog(handover: Handover) -> dict[str, CatalogEntry]:
+    try:
+        catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise InputError("cannot read handover catalog", "CATALOG_READ_ERROR") from None
+    if (
+        not isinstance(catalog, dict)
+        or catalog.get("catalog_schema_version") != 1
+        or catalog.get("source") != handover.source
+        or catalog.get("handover_schema_version") != handover.schema_version
+        or catalog.get("rules_revision") != handover.rules_revision
+        or not isinstance(catalog.get("fields"), dict)
+    ):
+        raise InputError("incompatible handover catalog", "CATALOG_MISMATCH")
+    return catalog["fields"]
+
+
 def load_handover(path: Path) -> Handover:
     """Validate one source file without changing values or row order."""
     data = _read_json(path)
@@ -187,8 +234,9 @@ def load_handover(path: Path) -> Handover:
     except ValidationError as exc:
         raise _schema_error(exc) from None
     _check_uuid(handover.design_id)
-    catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
-    rows = _index_rows(handover.specifications, catalog)
+    fields = _load_catalog(handover)
+    rows = _index_rows(handover.specifications, fields)
     _check_scope(rows)
     _check_conditions(rows)
+    handover._neutral_button_rows = _check_vest_count(rows, fields["vestCount"])
     return handover
