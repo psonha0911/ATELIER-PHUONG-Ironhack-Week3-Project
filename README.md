@@ -72,7 +72,7 @@ The private Notion database `ATELIER PHUONG — Tailor Handover` requires Name (
 
 Only the operator should run this check. Set `NOTION_TOKEN` and `NOTION_DATA_SOURCE_ID` privately using single-line values in the repository's local configuration file or process environment. Nonempty environment variables take precedence. No OpenAI key or source file is needed.
 
-From the repository root in PowerShell, use the verified Day_1 interpreter.
+From the repository root in a Conda-enabled PowerShell session, run the following commands.
 
 ```powershell
 conda activate Day_1

@@ -10,7 +10,8 @@ The first test-first run stopped during collection with `ModuleNotFoundError` fo
 `WinError 5` in pytest's default temporary directory. Each subsequent run
 used a fresh directory under the repository's ignored `.pytest_cache`.
 
-Final runs from the repository root used the following PowerShell commands.
+These portable PowerShell examples reproduce the checks from the repository root.
+The results below are from the original runs using the Day_1 interpreter.
 
 ```powershell
 conda activate Day_1

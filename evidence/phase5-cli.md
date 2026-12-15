@@ -27,7 +27,8 @@ overwrote a mismatched status on the illustrative receipt. The original
 three-piece receipt now goes through validation unchanged. Other valid
 exports adapt only the Name, Design ID and Content Hash properties.
 
-The earlier offline runs used these PowerShell commands from the repository root.
+The results below are from the original offline runs. These portable PowerShell
+examples use the same Day_1 environment from the repository root.
 
 ```powershell
 conda activate Day_1
@@ -44,7 +45,8 @@ python -B -m pytest -p no:cacheprovider -q --basetemp $base
 
 ## Direct offline CLI checks
 
-Each row used `python -B -m src.integration` followed by the arguments shown.
+To reproduce each recorded check after activating Day_1, append the arguments
+shown to `python -B -m src.integration`.
 
 | Arguments | Observed outcome | Exit |
 | --- | --- | --- |

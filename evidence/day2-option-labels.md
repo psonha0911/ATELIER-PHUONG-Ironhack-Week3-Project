@@ -38,8 +38,9 @@ selection status before using a neutral count.
 
 The initial focused run against the old validator produced 10 failures
 and 70 passes. After implementation the focused suite passed all 80 tests.
-The final full run used the following PowerShell commands with a fresh
-temporary directory and the pytest cache provider disabled.
+The result below is from the original full run. This portable PowerShell
+example uses the same Day_1 environment, a fresh temporary directory
+and the same pytest options.
 
 ```powershell
 conda activate Day_1

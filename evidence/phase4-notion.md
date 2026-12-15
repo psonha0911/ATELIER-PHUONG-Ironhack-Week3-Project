@@ -8,7 +8,8 @@ rendering remain unverified. No network calls or live writes were made.
 
 ## Reproduce the checks
 
-From the repository root, run the following PowerShell commands. Each run
+The table records the original test runs. These portable PowerShell examples
+use the same Day_1 environment from the repository root. Each run
 uses a unique temporary directory for fixture files. The pytest cache
 provider and Python bytecode writes are disabled.
 
