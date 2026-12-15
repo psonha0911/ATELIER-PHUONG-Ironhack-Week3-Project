@@ -1,4 +1,4 @@
-"""Day 2 CLI for offline handovers and explicit read-only Notion checks."""
+"""CLI for offline handovers and explicit read-only Notion checks."""
 
 import argparse
 import json
@@ -14,9 +14,12 @@ from uuid import uuid4
 from dotenv import dotenv_values
 from requests import Session
 
-from src.input_validation import Handover, InputError, load_handover
+from src.input_validation import Handover, InputError, load_handover, selected_preferences
 from src.notion_client import DestinationError, NotionClient, PROPERTY_TYPES, STATUS
-from src.output_validation import MOCK_TARGET, PayloadError, build_payload, content_hash, normalize_uuid
+from src.output_validation import (
+    MOCK_TARGET, PayloadError, SummaryError, build_payload, content_hash, normalize_uuid,
+    parse_summary_json,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,31 +82,18 @@ def _notion_config() -> tuple[str, str]:
     return token, target
 
 
-def _selected(source: Handover) -> list[dict]:
-    closure_selected = any(r.field_id == "vest" and r.status == "selected" for r in source.specifications)
-    selected = []
-    for row in source.specifications:
-        if row.status != "selected":
-            continue
-        item = row.model_dump(include={"field_id", "field_label", "option_labels"})
-        if row.field_id == "vestCount" and not closure_selected:
-            item["option_labels"] = [f"{source.neutral_button_rows} button rows"]
-        selected.append(item)
-    if len(json.dumps(selected, ensure_ascii=False, separators=(",", ":")).encode()) > 32 * 1024:
-        raise CliError("PROJECTION_TOO_LARGE")
-    return selected
-
-
 def _mock_page(source: Handover, run: dict) -> dict:
     original = run["source"] == json.loads((EXAMPLES / "three-piece.json").read_bytes())
     if original:
-        result = json.loads((EXAMPLES / "llm_response_illustrative.json").read_bytes())
+        raw = (EXAMPLES / "llm_response_illustrative.json").read_text(encoding="utf-8")
     else:
         pieces = next(r.option_ids[0] for r in source.specifications if r.field_id == "pieces")
-        result = {
+        raw = json.dumps({
             "summary": f"{pieces.capitalize()}-piece men's lounge suit with trousers.",
             "source_field_ids": ["cut", "type", "lower", "pieces"],
-        }
+        })
+    result = parse_summary_json(raw, source).model_dump()
+    run["stage"] = "mock-payload"
     payload = build_payload(source, result, MOCK_TARGET)
     run.update(mock_result=result, payload=payload, usage=None)
     receipt = json.loads((EXAMPLES / "notion_response_mock.json").read_bytes())
@@ -127,7 +117,7 @@ def _run_mock(source: Handover, run: dict) -> None:
     client = NotionClient(http, MOCK_TARGET)
     client.preflight()
 
-    run["stage"] = "mock-payload"
+    run["stage"] = "mock-summary"
     http.post.return_value.status_code = 200
     http.post.return_value.json.return_value = _mock_page(source, run)
     run["stage"] = "mock-create"
@@ -154,7 +144,7 @@ def _execute(args: argparse.Namespace, run: dict) -> None:
     source = load_handover(args.source)
     run.update(source=source.model_dump(), content_hash=content_hash(source))
     if args.mode == "mock":
-        run["selected"] = _selected(source)
+        run["selected"] = selected_preferences(source)
         _run_mock(source, run)
 
 
@@ -193,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
         run["outcome"] = "success"
     except CliError as exc:
         run["error_code"] = str(exc)
-    except InputError as exc:
+    except (InputError, SummaryError) as exc:
         run["error_code"] = exc.code
     except DestinationError as exc:
         run.update(error_code=exc.code, http_status=exc.status, retry_after=exc.retry_after)

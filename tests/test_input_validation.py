@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from src.input_validation import InputError, load_handover
+from src.input_validation import InputError, load_handover, selected_preferences
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -35,6 +35,47 @@ def test_original_export(name: str, count: int) -> None:
         assert [r.field_id for r in rows if r.status == "delegated"] == ["canvas"]
     else:
         assert all(r.section != "Waistcoat" for r in rows)
+
+
+@pytest.mark.parametrize("name,count", [("three-piece", 12), ("two-piece", 11)])
+def test_selected_preferences(name: str, count: int) -> None:
+    path = EXAMPLES / f"{name}.json"
+    source = load_handover(path)
+    original = json.loads(path.read_bytes())
+    selected = selected_preferences(source)
+    assert len(selected) == count
+    assert selected == [
+        {key: row[key] for key in ("field_id", "field_label", "option_labels")}
+        for row in original["specifications"] if row["status"] == "selected"
+    ]
+    assert source.model_dump() == original
+
+
+@pytest.mark.parametrize("closure,label", [
+    ("selected", "3 × 2 = 6 buttons"), ("suggested", "3 button rows"), ("delegated", "5 button rows"),
+])
+def test_selected_count_projection(tmp_path: Path, design: dict, closure: str, label: str) -> None:
+    vest = row(design, "vest")
+    vest.update(status=closure, option_ids=["double"], option_labels=["Double"])
+    count = row(design, "vestCount")
+    count.update(status="selected", option_ids=["three"], option_labels=["3 × 2 = 6 buttons"])
+    if closure == "delegated":
+        vest.update(option_ids=[], option_labels=[])
+        count.update(option_ids=["five"], option_labels=["5 buttons"])
+    source = load_handover(write_design(tmp_path, design))
+    selected = {item["field_id"]: item for item in selected_preferences(source)}
+    assert ("vest" in selected) == (closure == "selected")
+    assert selected["vestCount"]["option_labels"] == [label]
+    assert source.model_dump() == design
+
+
+def test_projection_utf8_limit() -> None:
+    source = load_handover(EXAMPLES / "two-piece.json")
+    # Simulate a future catalog with larger labels.
+    next(r for r in source.specifications if r.field_id == "cut").field_label = "é" * 16384
+    with pytest.raises(InputError) as error:
+        selected_preferences(source)
+    assert error.value.code == "PROJECTION_TOO_LARGE"
 
 
 @pytest.mark.parametrize("name,code,field", [
@@ -223,6 +264,7 @@ def test_delegated_count_still_requires_vest(tmp_path: Path, design: dict) -> No
     row(design, "vestCount").update(status="delegated", option_ids=[], option_labels=[])
     result = load_handover(write_design(tmp_path, design))
     assert result.neutral_button_rows is None
+    assert all(item["field_id"] != "vestCount" for item in selected_preferences(result))
     assert result.model_dump() == design
     design["specifications"].remove(row(design, "vest"))
     with pytest.raises(InputError, match="INPUT_MISSING_FIELD.*vest"):

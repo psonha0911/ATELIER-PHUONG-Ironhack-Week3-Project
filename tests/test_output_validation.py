@@ -5,7 +5,8 @@ import pytest
 
 from src.input_validation import load_handover
 from src.output_validation import (
-    MOCK_TARGET, PayloadError, build_payload, content_hash, validate_payload,
+    MOCK_TARGET, PayloadError, SummaryError, build_payload, content_hash, parse_summary_json,
+    validate_payload, validate_summary,
 )
 
 
@@ -67,6 +68,52 @@ def test_reject_bad_mock_result(change: dict) -> None:
     source = load_handover(EXAMPLES / "three-piece.json")
     with pytest.raises(PayloadError):
         build_payload(source, example("llm_response_illustrative") | change, MOCK_TARGET)
+
+
+@pytest.mark.parametrize("raw,code", [
+    (None, "LLM_INVALID_TYPE"),
+    ("plain prose", "LLM_INVALID_JSON"),
+    ('{"summary":"A","summary":"B"}', "LLM_INVALID_JSON"),
+    ('{"summary":NaN}', "LLM_INVALID_JSON"),
+    ('{"summary":"A suit."}', "LLM_MISSING_FIELD"),
+    ('{"source_field_ids":[]}', "LLM_MISSING_FIELD"),
+    ("[]", "LLM_INVALID_TYPE"),
+])
+def test_summary_json_errors(raw: str | None, code: str) -> None:
+    source = load_handover(EXAMPLES / "three-piece.json")
+    with pytest.raises(SummaryError) as error:
+        parse_summary_json(raw, source)
+    assert error.value.code == code
+
+
+@pytest.mark.parametrize("change,code", [
+    ({"summary": None}, "LLM_INVALID_TYPE"),
+    ({"summary": "  "}, "LLM_INVALID_SUMMARY"),
+    ({"summary": "x" * 1201}, "LLM_INVALID_SUMMARY"),
+    ({"extra": True}, "LLM_EXTRA_FIELD"),
+    ({"source_field_ids": "cut"}, "LLM_INVALID_TYPE"),
+    ({"source_field_ids": [False]}, "LLM_INVALID_TYPE"),
+    ({"source_field_ids": []}, "LLM_INVALID_SOURCE_REFERENCES"),
+    ({"source_field_ids": ["cut"]}, "LLM_INVALID_SOURCE_REFERENCES"),
+    *[({"source_field_ids": ["cut", "type", "lower", "pieces", field]}, "LLM_INVALID_SOURCE_REFERENCES")
+      for field in ("cut", "canvas", "cloth", "unknown")],
+])
+def test_independent_summary_errors(change: dict, code: str) -> None:
+    source = load_handover(EXAMPLES / "three-piece.json")
+    with pytest.raises(SummaryError) as error:
+        validate_summary(example("llm_response_illustrative") | change, source)
+    assert error.value.code == code
+
+
+def test_validation_keeps_unescaped_summary() -> None:
+    source = load_handover(EXAMPLES / "three-piece.json")
+    result = example("llm_response_illustrative") | {"summary": "A *suit*."}
+    parsed = parse_summary_json(json.dumps(result), source)
+    assert parsed.model_dump() == result
+    assert build_payload(source, parsed, MOCK_TARGET) == build_payload(source, result, MOCK_TARGET)
+    parsed.source_field_ids.append("canvas")
+    with pytest.raises(PayloadError):
+        build_payload(source, parsed, MOCK_TARGET)
 
 
 def test_summary_cannot_add_commands_or_links() -> None:

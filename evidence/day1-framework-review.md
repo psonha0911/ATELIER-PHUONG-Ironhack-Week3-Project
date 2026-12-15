@@ -26,4 +26,6 @@ All six Ironhack Day 1 documentation requirements were met. The review reproduce
 - Added operator verification of synthetic, non-confidential source data before live transmission to either OpenAI or Notion.
 
 ## Remaining checks
-Day 2 checks are pending for Python dependency compatibility, Notion authentication and schema, and runtime availability of the configured OpenAI model with the required strict structured output. The default remains `gpt-4o-mini`. Runtime tests, live generation and delivery verification remain outstanding.
+Day 2 checks are pending for Python dependency compatibility, Notion authentication and schema, and runtime availability of the configured OpenAI model with the required strict structured output. Runtime tests, live generation and delivery verification remain outstanding.
+
+**Day 3 documentation correction.** The intended default has been `gpt-6-luna` since Day 1. The earlier model name was a documentation error. This correction leaves recorded results unchanged and does not establish live compatibility.

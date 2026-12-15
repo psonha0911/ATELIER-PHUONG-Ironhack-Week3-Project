@@ -109,6 +109,22 @@ def test_mock_keeps_delegated_closure_out_of_projection(tmp_path: Path) -> None:
     assert run["source"] == data
 
 
+@pytest.mark.parametrize("raw,code", [
+    ('{"summary":"A","summary":"B"}', "LLM_INVALID_JSON"),
+    ('{"summary":"A"}', "LLM_MISSING_FIELD"),
+])
+def test_invalid_mock_summary_stops_before_write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                 raw: str, code: str) -> None:
+    (tmp_path / "three-piece.json").write_bytes(Path(THREE).read_bytes())
+    (tmp_path / "llm_response_illustrative.json").write_text(raw, encoding="utf-8")
+    monkeypatch.setattr(integration, "EXAMPLES", tmp_path)
+    assert integration.main([THREE]) == 1
+    run = record()
+    assert run["error_code"] == code
+    assert not run["destination_write_attempted"]
+    assert "payload" not in run and "mock_result" not in run
+
+
 def test_mock_rejects_mismatched_fixture_receipt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("three-piece.json", "llm_response_illustrative.json", "notion_response_mock.json"):
         data = json.loads((EXAMPLES / name).read_bytes())

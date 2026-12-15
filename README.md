@@ -4,6 +4,8 @@ Ironhack AI Consulting & Integration Bootcamp · Project 1
 ## Problem and solution
 Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
 
+**Day 3 Phase 1 complete.** [Offline validation checks](evidence/day3-phase1.md) passed across the full suite of 230 tests. The intended `OPENAI_MODEL` default has been `gpt-6-luna` since Day 1. Account access and strict Responses output support remain unverified.
+
 **Day 2 complete — 4 of 4 official requirements met.** The operator reported **202 tests passed in 1.13s** and verified live Notion read access and schema compatibility.
 
 - [x] Validate the three-piece export successfully with all 78 rows.
@@ -37,7 +39,13 @@ Expected output includes `outcome=success rows=78`. Use `examples/two-piece.json
 
 The [upstream catalog](contracts/atelier-handover-catalog-339c382.json) supplies all runtime field and option mappings. Each label must match its ordered ID exactly. Three-piece exports require both `vest` and `vestCount`. When closure is delegated, the exporter’s fallback only validates the label. The closure remains undecided.
 
-`handover.neutral_button_rows` exposes the catalog row count separately from the original JSON. It is `None` for an absent or delegated count. A future summary may use it only for a selected count. Suggested or delegated closures cannot establish a customer's chosen closure or total buttons.
+`handover.neutral_button_rows` exposes the catalog row count separately from the original JSON. It is `None` for an absent or delegated count. `selected_preferences()` uses it only for a selected count with an unselected closure. Suggested or delegated closures cannot establish a customer's chosen closure or total buttons.
+
+## Offline summary validation
+
+`selected_preferences(handover)` projects only selected field IDs, field labels and ordered option labels. It rejects compact JSON over 32 KiB UTF-8. The three-piece example projects 12 of 78 rows and the two-piece example projects 11 of 66. The original rows remain authoritative.
+
+Use `parse_summary_json(text, handover)` for raw JSON or `validate_summary(result, handover)` for a decoded object. Both return a validated `Summary` or raise `SummaryError` with a stable `code`. The mock exercises the raw JSON path. Payload construction rechecks the result and escapes Markdown during rendering. Reference checks cannot prove the accuracy of the prose.
 
 ## Notion destination (offline tests)
 
@@ -52,7 +60,7 @@ python -m pytest -p no:cacheprovider -q tests/test_output_validation.py tests/te
 3. **Live page creation is blocked in the client.** A successful read-only preflight and both caller flags cannot enable a live POST. Mock creation still requires both flags and compares the reviewed payload against the source and summary before sending the validated UTF-8 bytes once to the fake transport. Requests use API version `2026-12-01`, 5/30-second connect/read timeouts and disabled redirects.
 4. Only a matching HTTP 200 page receipt counts as success. Explicit rejection raises `DESTINATION_FAILED` with the HTTP status and any numeric 429 delay. Timeouts, conflicts, 5xx responses and invalid receipts raise `DESTINATION_UNCERTAIN`. Never automatically retry a write. Reconcile an uncertain outcome by Design ID before taking further action.
 
-Day 3 integration must run preflight before the future LLM call, collect operator approval, save evidence, reserve the submission durably and block uncertain replays before enabling live delivery. Receipt URLs with malformed percent escapes or invalid Unicode produce `DESTINATION_UNCERTAIN`. Standalone Markdown separators are escaped as literal text while ordinary hyphenated words remain unchanged.
+Remaining Day 3 work must run preflight before the future LLM call, collect operator approval, save evidence, reserve the submission durably and block uncertain replays before enabling live delivery. Receipt URLs with malformed percent escapes or invalid Unicode produce `DESTINATION_UNCERTAIN`. Standalone Markdown separators are escaped as literal text while ordinary hyphenated words remain unchanged.
 
 ## Offline mock delivery
 
@@ -96,8 +104,8 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 |---|---|
 | 1 | Contracts, architecture, success criteria and scope review |
 | 2 | Complete — input validation and rejection, mock delivery and operator-verified Notion read access and schema |
-| 3 | LLM, structured output, complete mock and confirmed live path |
-| 4 | Failure cases, duplicate safety, token/latency evidence and refactoring |
+| 3 | Selected preferences and summary validation, OpenAI transformation, persistent duplicate protection, evidence and confirmed delivery |
+| 4 | Failure and replay tests, token and latency review, refactoring |
 | 5 | Clean setup, 5–7 minute demo, submission |
 
 ## Limitations

@@ -63,7 +63,7 @@ Each row requires exactly field_id, section, field_label, status, option_ids, op
 Invalid examples: examples/input_invalid_missing_id.json and examples/input_invalid_type.json (synthetic mutations).
 
 ## 2. LLM contract
-Provider: OpenAI direct Responses API using the official Python SDK; `OPENAI_MODEL` defaults to gpt-4o-mini, subject to account availability and structured-output support. Use one synchronous call per eligible live submission with strict JSON schema (exactly two required properties, no extras). No conversation history, tools, fallback providers, AI judges or repair loops. Reject refusals, incomplete responses, missing text or API errors. Validate the returned JSON independently of provider schema enforcement.
+Provider: OpenAI direct Responses API using the official Python SDK; `OPENAI_MODEL` defaults to `gpt-6-luna`, subject to account availability and structured-output support. Use one synchronous call per eligible live submission with strict JSON schema (exactly two required properties, no extras). No conversation history, tools, fallback providers, AI judges or repair loops. Reject refusals, incomplete responses, missing text or API errors. Validate the returned JSON independently of provider schema enforcement.
 
 **Input:** compact JSON array of selected rows only, each with `field_id`, `field_label`, `option_labels`. Preserve ordering and English labels with one projection exception. When vestCount is selected and vest is suggested or delegated, use a neutral label such as `5 button rows` from neutral_button_rows. Never infer a closure or total button count. Omit suggested or delegated vestCount entirely. No full export, suggested/delegated decisions, IDs identifying people/designs, notes, measurements, pricing or routing. The sole instruction text is `contracts/llm-prompt.txt`. Treat source strings as data, not instructions. Python retains all original rows for the final page. Reject a projected request over 32 KiB UTF-8 rather than truncate facts.
 
@@ -117,7 +117,7 @@ Official API references (reviewed for this Day 1 contract, live access untested)
 - https://developers.notion.com/reference/request-limits
 - https://developers.notion.com/reference/retrieve-page-markdown
 
-OpenAI API: https://platform.openai.com/docs/guides/structured-outputs. Pending Day 2 check: verify that the configured model is available at runtime for the operator’s account and supports the required strict Responses output schema.
+OpenAI API: https://platform.openai.com/docs/guides/structured-outputs. Day 3 live verification remains pending. The operator must verify that the configured model is available at runtime for the operator’s account and supports the required strict Responses output schema.
 
 ## Duplicate and error policy
 One page per source UUID per configured destination/mode. Hash canonical JSON containing schema_version, source, rules_revision and specifications (sort object keys and rows by field_id; preserve option array order; UTF-8, ensure_ascii=False, compact separators). Persist UUID + hash + target + state + page ID/URL in SQLite under runtime/, with unique UUID per destination/mode. Use separate mock and live state; test databases are temporary.

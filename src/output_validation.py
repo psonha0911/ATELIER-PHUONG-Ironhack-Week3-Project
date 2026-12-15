@@ -6,9 +6,9 @@ import re
 from unicodedata import category
 from uuid import UUID
 
-from pydantic import Field, ValidationError
+from pydantic import ConfigDict, Field, ValidationError
 
-from src.input_validation import Handover, Specification, StrictModel
+from src.input_validation import Handover, Specification, StrictModel, strict_json_loads
 
 
 MOCK_TARGET = "00000000-0000-4000-8000-000000000001"
@@ -25,25 +25,56 @@ class PayloadError(ValueError):
     """A local rejection before any page creation attempt."""
 
 
+class SummaryError(ValueError):
+    """Expose only a stable error code for untrusted model output."""
+
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(code)
+
+
 class Summary(StrictModel):
+    model_config = ConfigDict(revalidate_instances="always")
     summary: str = Field(min_length=1, max_length=1200)
     source_field_ids: list[str] = Field(min_length=1, max_length=84)
 
 
-def _checked_summary(result: object, source: Handover) -> str:
+def parse_summary_json(text: object, source: Handover) -> Summary:
+    """Decode raw model text before validating its structure and references."""
+    if not isinstance(text, str):
+        raise SummaryError("LLM_INVALID_TYPE")
+    try:
+        result = strict_json_loads(text)
+    except (ValueError, RecursionError):
+        raise SummaryError("LLM_INVALID_JSON") from None
+    return validate_summary(result, source)
+
+
+def validate_summary(result: object, source: Handover) -> Summary:
+    """Validate the summary independently of the destination and its formatting."""
     try:
         parsed = Summary.model_validate(result)
-    except ValidationError:
-        raise PayloadError("Invalid summary structure") from None
-    text = _plain(parsed.summary)
+    except ValidationError as exc:
+        error = exc.errors(include_input=False, include_url=False)[0]
+        kind = error["type"]
+        if kind == "missing":
+            raise SummaryError("LLM_MISSING_FIELD") from None
+        if kind == "extra_forbidden":
+            raise SummaryError("LLM_EXTRA_FIELD") from None
+        if kind.endswith("_type"):
+            raise SummaryError("LLM_INVALID_TYPE") from None
+        if error["loc"] == ("source_field_ids",):
+            raise SummaryError("LLM_INVALID_SOURCE_REFERENCES") from None
+        raise SummaryError("LLM_INVALID_SUMMARY") from None
+    text = _single_line(parsed.summary)
     if not text or any(category(c) == "Cs" for c in text):
-        raise PayloadError("Invalid summary text")
+        raise SummaryError("LLM_INVALID_SUMMARY")
     selected = {row.field_id for row in source.specifications if row.status == "selected"}
     refs = set(parsed.source_field_ids)
     required = {"cut", "type", "lower", "pieces"}
     if len(refs) != len(parsed.source_field_ids) or not required <= refs <= selected:
-        raise PayloadError("Invalid selected source references")
-    return text
+        raise SummaryError("LLM_INVALID_SOURCE_REFERENCES")
+    return parsed
 
 
 def normalize_uuid(value: str) -> str:
@@ -68,10 +99,13 @@ def content_hash(source: Handover) -> str:
     return hashlib.sha256(_encoded(data)).hexdigest()
 
 
+def _single_line(text: str) -> str:
+    return "".join(" " if category(c) in {"Cc", "Cf", "Zl", "Zp"} else c for c in text).strip()
+
+
 def _plain(text: str) -> str:
     # Keep untrusted values on one line and prevent Markdown or Notion commands.
-    line = "".join(" " if category(c) in {"Cc", "Cf", "Zl", "Zp"} else c for c in text)
-    line = re.sub(r"([\\*_\x60~\[\]<>#@|{}!$:^=])", r"\\\1", line.strip())
+    line = re.sub(r"([\\*_\x60~\[\]<>#@|{}!$:^=])", r"\\\1", _single_line(text))
     line = re.sub(r"(?i)\b(www)\.", r"\1\\.", line)
     if re.fullmatch(r"-(?: *-){2,}", line):
         return "\\" + line
@@ -89,7 +123,7 @@ def _bullet(row: Specification) -> str:
 
 
 def _markdown(source: Handover, summary: str, digest: str) -> str:
-    sections = [f"## AI-generated summary — for review\n{summary}"]
+    sections = [f"## AI-generated summary — for review\n{_plain(summary)}"]
     for status, title in GROUPS:
         rows = [_bullet(row) for row in source.specifications if row.status == status]
         sections.append(f"## {title}\n" + ("\n".join(rows) or "None"))
@@ -116,7 +150,10 @@ def _text(value: str) -> list[dict]:
 def build_payload(source: Handover, result: object, target: str) -> dict:
     """Build a deterministic page for review. The caller supplies a validated handover."""
     target = normalize_uuid(target)
-    summary = _checked_summary(result, source)
+    try:
+        summary = validate_summary(result, source).summary
+    except SummaryError:
+        raise PayloadError("Invalid summary") from None
     digest = content_hash(source)
     pieces = next(row for row in source.specifications if row.field_id == "pieces")
     title = f"AP — {pieces.option_ids[0].capitalize()}-piece suit — {source.design_id[:8]}"

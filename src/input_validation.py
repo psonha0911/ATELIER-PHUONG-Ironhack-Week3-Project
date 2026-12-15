@@ -62,13 +62,18 @@ class Handover(StrictModel):
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result = dict(pairs)
     if len(result) != len(pairs):
-        raise InputError("duplicate JSON key", "INPUT_INVALID_JSON")
+        raise ValueError("duplicate JSON key")
     return result
 
 
 def _reject_constant(_: str) -> Never:
     # The standard decoder otherwise accepts NaN and infinities.
     raise ValueError("invalid JSON constant")
+
+
+def strict_json_loads(text: str) -> object:
+    """Reject duplicate keys and nonstandard numeric constants at both JSON boundaries."""
+    return json.loads(text, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
 
 
 def _read_json(path: Path) -> object:
@@ -80,13 +85,7 @@ def _read_json(path: Path) -> object:
     if len(data) > MAX_BYTES:
         raise InputError("source exceeds 256 KiB", "INPUT_TOO_LARGE")
     try:
-        return json.loads(
-            data.decode("utf-8"),
-            object_pairs_hook=_unique_object,
-            parse_constant=_reject_constant,
-        )
-    except InputError:
-        raise
+        return strict_json_loads(data.decode("utf-8"))
     except (ValueError, RecursionError):
         raise InputError("expected valid UTF-8 JSON", "INPUT_INVALID_JSON") from None
 
@@ -240,3 +239,19 @@ def load_handover(path: Path) -> Handover:
     _check_conditions(rows)
     handover._neutral_button_rows = _check_vest_count(rows, fields["vestCount"])
     return handover
+
+
+def selected_preferences(source: Handover) -> list[dict]:
+    """Project explicit preferences without changing the original specifications."""
+    closure_selected = any(r.field_id == "vest" and r.status == "selected" for r in source.specifications)
+    selected = []
+    for row in source.specifications:
+        if row.status != "selected":
+            continue
+        item = row.model_dump(include={"field_id", "field_label", "option_labels"})
+        if row.field_id == "vestCount" and not closure_selected:
+            item["option_labels"] = [f"{source.neutral_button_rows} button rows"]
+        selected.append(item)
+    if len(json.dumps(selected, ensure_ascii=False, separators=(",", ":")).encode()) > 32 * 1024:
+        raise InputError("selected preferences exceed 32 KiB", "PROJECTION_TOO_LARGE")
+    return selected
