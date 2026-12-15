@@ -1,0 +1,181 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from src.input_validation import InputError, load_handover
+
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
+
+@pytest.fixture
+def design() -> dict:
+    return json.loads((EXAMPLES / "three-piece.json").read_bytes())
+
+
+def row(design: dict, field: str) -> dict:
+    return next(r for r in design["specifications"] if r["field_id"] == field)
+
+
+def write_design(tmp_path: Path, design: dict) -> Path:
+    path = tmp_path / "design.json"
+    path.write_text(json.dumps(design), encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("name,count", [("three-piece", 78), ("two-piece", 66)])
+def test_original_export(name: str, count: int) -> None:
+    path = EXAMPLES / f"{name}.json"
+    result = load_handover(path)
+    assert result.model_dump() == json.loads(path.read_bytes())
+    rows = result.specifications
+    assert len(rows) == count
+    if name == "three-piece":
+        assert [r.field_id for r in rows if r.status == "delegated"] == ["canvas"]
+    else:
+        assert all(r.section != "Waistcoat" for r in rows)
+
+
+@pytest.mark.parametrize("name,code,field", [
+    ("missing_id", "INPUT_MISSING_FIELD", "design_id"),
+    ("type", "INPUT_INVALID_TYPE", "schema_version"),
+])
+def test_invalid_fixture(name: str, code: str, field: str) -> None:
+    with pytest.raises(InputError, match=field) as error:
+        load_handover(EXAMPLES / f"input_invalid_{name}.json")
+    assert error.value.code == code
+
+
+@pytest.mark.parametrize("data", [
+    b"{", b"\xff", b'{"a":1,"a":2}', b'{"a":{"b":0,"b":1}}',
+    b"NaN", b"Infinity", pytest.param(b"[" * 2000, id="deeply-nested"),
+])
+def test_invalid_json(tmp_path: Path, data: bytes) -> None:
+    path = tmp_path / "bad.json"
+    path.write_bytes(data)
+    with pytest.raises(InputError, match="INPUT_INVALID_JSON"):
+        load_handover(path)
+
+
+def test_file_limit(tmp_path: Path) -> None:
+    path = tmp_path / "boundary.json"
+    original = (EXAMPLES / "two-piece.json").read_bytes()
+    path.write_bytes(original.ljust(256 * 1024))
+    assert len(load_handover(path).specifications) == 66
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(InputError, match="INPUT_TOO_LARGE"):
+        load_handover(path)
+
+
+def test_missing_file(tmp_path: Path) -> None:
+    with pytest.raises(InputError, match="INPUT_READ_ERROR"):
+        load_handover(tmp_path / "absent.json")
+
+
+@pytest.mark.parametrize("key,value", [
+    ("schema_version", True), ("schema_version", 1.0), ("schema_version", 2),
+    ("source", "other"), ("rules_revision", "old"), ("extra", "untrusted"),
+    ("design_id", "bad"), ("design_id", "A2E0B03C-D8D2-41E8-963F-65C242FDD21F"),
+    ("design_id", "a2e0b03cd8d241e8963f65c242fdd21f"),
+    ("specifications", []), ("specifications", {}),
+])
+def test_invalid_root(tmp_path: Path, design: dict, key: str, value: object) -> None:
+    design[key] = value
+    with pytest.raises(InputError):
+        load_handover(write_design(tmp_path, design))
+
+
+@pytest.mark.parametrize("field,changes", [
+    ("cloth", {"field_id": "unknown"}), ("cloth", {"section": "Jacket"}),
+    ("cloth", {"field_label": "untrusted"}), ("cloth", {"extra": 1}),
+    ("cloth", {"status": "approved"}), ("cloth", {"option_ids": ["bad"]}),
+    ("cloth", {"option_ids": [1]}), ("cloth", {"option_labels": [False]}),
+    ("cloth", {"option_labels": "Twist"}), ("cloth", {"option_labels": []}),
+    ("cloth", {"option_ids": [], "option_labels": []}),
+    ("cloth", {"option_ids": ["silk", "twist"], "option_labels": ["a", "b"]}),
+    ("canvas", {"option_ids": ["half"], "option_labels": ["Half"]}),
+    ("use", {"option_ids": ["travel", "travel"]}),
+    ("use", {"option_ids": ["explore", "travel"]}),
+    ("pieces", {"option_ids": ["two"]}), ("lower", {"status": "suggested"}),
+    ("cut", {"option_ids": ["women"]}), ("type", {"option_ids": ["other"]}),
+    ("breast", {"status": "suggested", "option_ids": ["double"]}),
+    ("pleat", {"option_ids": ["flat"]}),
+])
+def test_invalid_row(tmp_path: Path, design: dict, field: str, changes: dict) -> None:
+    row(design, field).update(changes)
+    with pytest.raises(InputError) as error:
+        load_handover(write_design(tmp_path, design))
+    assert "untrusted" not in str(error.value)
+
+
+@pytest.mark.parametrize("label", [" ", "x" * 161, "a\nb", "a\x00", "a\x7f", "a\u2028b", "\ud800"])
+def test_invalid_label(tmp_path: Path, design: dict, label: str) -> None:
+    row(design, "cloth")["option_labels"] = [label]
+    with pytest.raises(InputError):
+        load_handover(write_design(tmp_path, design))
+
+
+@pytest.mark.parametrize("missing", [
+    "cut", "type", "lower", "pieces", "Cloth", "Jacket", "Lapels",
+    "Finishing", "Trousers", "Waistcoat",
+])
+def test_required_rows(tmp_path: Path, design: dict, missing: str) -> None:
+    design["specifications"] = [
+        r for r in design["specifications"] if missing not in (r["field_id"], r["section"])
+    ]
+    with pytest.raises(InputError, match="INPUT_MISSING_FIELD"):
+        load_handover(write_design(tmp_path, design))
+
+
+def test_duplicate_row(tmp_path: Path, design: dict) -> None:
+    design["specifications"].append(row(design, "cloth"))
+    with pytest.raises(InputError, match="duplicate"):
+        load_handover(write_design(tmp_path, design))
+
+
+def test_row_limit_before_duplicate_check(tmp_path: Path, design: dict) -> None:
+    design["specifications"] = [row(design, "cloth")] * 85
+    with pytest.raises(InputError, match="84"):
+        load_handover(write_design(tmp_path, design))
+
+
+def test_missing_row_key(tmp_path: Path, design: dict) -> None:
+    del row(design, "cut")["option_labels"]
+    with pytest.raises(InputError, match="specifications.0.option_labels") as error:
+        load_handover(write_design(tmp_path, design))
+    assert error.value.code == "INPUT_MISSING_FIELD"
+
+
+def test_unknown_key_is_not_disclosed(tmp_path: Path, design: dict) -> None:
+    row(design, "cut")["untrusted key"] = "untrusted value"
+    with pytest.raises(InputError) as error:
+        load_handover(write_design(tmp_path, design))
+    assert "untrusted" not in str(error.value)
+
+
+def test_duplicate_style(tmp_path: Path) -> None:
+    design = json.loads((EXAMPLES / "two-piece.json").read_bytes())
+    row(design, "style")["option_ids"] = ["classic", "classic"]
+    with pytest.raises(InputError, match="duplicate"):
+        load_handover(write_design(tmp_path, design))
+
+
+def test_explore_alone(tmp_path: Path, design: dict) -> None:
+    row(design, "use").update(option_ids=["explore"], option_labels=["Explore"])
+    assert load_handover(write_design(tmp_path, design)).model_dump() == design
+
+
+def test_single_breast_with_db(tmp_path: Path) -> None:
+    design = json.loads((EXAMPLES / "two-piece.json").read_bytes())
+    row(design, "breast")["option_ids"] = ["single"]
+    with pytest.raises(InputError, match="db"):
+        load_handover(write_design(tmp_path, design))
+
+
+def test_preserve_labels_and_no_inference(tmp_path: Path, design: dict) -> None:
+    for field in ("breast", "pleat"):
+        row(design, field).update(status="delegated", option_ids=[], option_labels=[])
+    design["specifications"].remove(row(design, "use"))
+    row(design, "cloth")["option_labels"] = [" " + "é" * 158 + " "]
+    assert load_handover(write_design(tmp_path, design)).model_dump() == design

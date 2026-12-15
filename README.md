@@ -4,19 +4,31 @@ Ironhack AI Consulting & Integration Bootcamp · Project 1
 ## Problem and solution
 Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
 
-**Status (Day 1):** contracts and synthetic fixtures prepared; documentation review only. No Python implementation, API connection or dependency installation yet. See [contracts.md](contracts.md) for the architecture diagram, trust boundaries, rules and acceptance tests. The original source app is a separate project and is not modified here.
+**Status (Day 2, Phase 2)** — Offline source loading and input validation are implemented. Both original exports pass unchanged. See [validation results](evidence/day2-input-validation.md) and [contracts.md](contracts.md). The CLI, API clients and submission registry are still planned.
 
-## Setup (planned for Day 2)
-Use Python 3.11+ with compatible dependencies. Reuse the existing `Day_1` Conda environment if compatible; verify with `python --version` and `python -m pip --version`. If dependency support is missing, use a separate Python 3.12 environment instead of altering existing labs. After dependencies are verified, record tested versions in requirements.txt; do not invent pins.
+## Setup and offline tests
+Target Python 3.11+. The existing `Day_1` Conda environment has Python 3.14.6 and all five packages pinned in [requirements.txt](requirements.txt). From the repository root in a Conda-enabled shell, run the following commands.
 
 ```bash
-python -m pip install -r requirements.txt
+conda activate Day_1
+python --version
+python -m pip check
 python -m pytest -q
 ```
 
-Dependencies: Pydantic v2, requests, official OpenAI SDK, python-dotenv, pytest; standard library for JSON, hashing and SQLite. No server, vector DB or agent framework.
+For a fresh environment, install the direct dependencies with `python -m pip install -r requirements.txt` before checking and testing. Phase 2 uses Pydantic v2 and pytest. Requests, the official OpenAI SDK and python-dotenv are pinned for later phases.
 
-## Run (planned, not implemented today)
+## Validate one export offline
+
+From the repository root, run this example without credentials.
+
+```bash
+python -c "from pathlib import Path; from src.input_validation import load_handover; print(len(load_handover(Path('examples/three-piece.json')).specifications))"
+```
+
+Expected output is `78`. Use `examples/two-piece.json` for the 66-row export. Call `load_handover(path)` for all file, schema, catalog and scope checks. It returns a Pydantic model whose `model_dump()` preserves the parsed input. Rejected inputs raise `InputError` with a stable `code` and a short diagnostic.
+
+## Planned CLI (not implemented yet)
 ```bash
 python -m src.integration examples/three-piece.json --validate-only
 python -m src.integration --check-destination
@@ -32,7 +44,7 @@ On Day 2, manually create a private Notion database `ATELIER PHUONG — Tailor H
 - `AGENTS.md`: concise coding-agent instructions; `contracts.md`: canonical integration contract.
 - `contracts/`: original dictionary, derived catalog and compact LLM prompt.
 - `examples/`: original synthetic exports, invalid fixtures and clearly marked illustrative/mock API data.
-- `src/`, `tests/`: implementation to follow; `evidence/`: source tests and sanitized evidence.
+- `src/input_validation.py` and `tests/test_input_validation.py` implement and test offline validation. `evidence/` contains sanitized check results.
 - `.env.example`, `.gitignore`: configuration names and exclusions; `runtime/`: ignored local registry and run records (created later).
 
 ## Five-day plan
@@ -45,4 +57,4 @@ On Day 2, manually create a private Notion database `ATELIER PHUONG — Tailor H
 | 5 | Clean setup, 5–7 minute demo, submission |
 
 ## Limitations
-Synthetic men's two-/three-piece lounge suits only; one operator and intact local registry. Source app owns garment rules and full option-label semantics. AI summary needs human review. Live API permissions, model availability and dependency compatibility remain untested. No automatic revision updates or exactly-once guarantee across machines.
+Synthetic men's two-/three-piece lounge suits only. The source app owns full garment applicability and option-label semantics. Validation checks option IDs, label format and array alignment. It cannot verify every label's meaning or establish whether an export contains personal data. Fresh installation, other Python versions, live API permissions and model availability remain untested. Future delivery assumes one operator, human review and an intact local registry.
