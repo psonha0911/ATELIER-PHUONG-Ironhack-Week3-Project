@@ -4,7 +4,14 @@ Ironhack AI Consulting & Integration Bootcamp · Project 1
 ## Problem and solution
 Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
 
-**Status (Phase 4)** — Phase 3 Notion setup is complete, pending live verification. Both original exports pass offline validation. The Notion payload builder and HTTP client have been tested with synthetic summaries and injected HTTP mocks. See [input validation](evidence/day2-input-validation.md), [catalog verification](evidence/day2-option-labels.md), [destination tests](evidence/phase4-notion.md) and [contracts.md](contracts.md). The OpenAI call, CLI and persistent registry are still planned.
+**Day 2 complete — 4 of 4 official requirements met.** The operator reported **202 tests passed in 1.13s** and verified live Notion read access and schema compatibility.
+
+- [x] Validate the three-piece export successfully with all 78 rows.
+- [x] Reject the missing-ID input with `INPUT_MISSING_FIELD`.
+- [x] Complete the offline three-piece mock delivery with all 78 rows.
+- [x] Run the Notion client's live read-only preflight with `outcome=success` and exit code 0.
+
+Live page creation remains blocked. Persistent duplicate protection and real LLM transformation are pending. See [input validation](evidence/day2-input-validation.md), [catalog verification](evidence/day2-option-labels.md), [destination tests](evidence/phase4-notion.md), [operator verification](evidence/phase5-cli.md) and [contracts.md](contracts.md).
 
 ## Setup and offline tests
 Target Python 3.11+. The existing `Day_1` Conda environment has Python 3.14.6 and all five packages pinned in [requirements.txt](requirements.txt). From the repository root in a Conda-enabled shell, run the following commands.
@@ -16,17 +23,17 @@ python -m pip check
 python -m pytest -p no:cacheprovider -q
 ```
 
-For a fresh environment, install the direct dependencies with `python -m pip install -r requirements.txt` before checking and testing. The current code uses Pydantic v2, requests and pytest. The official OpenAI SDK and python-dotenv are pinned for later phases.
+For a fresh environment, install the direct dependencies with `python -m pip install -r requirements.txt` before checking and testing. The current code uses Pydantic v2, requests, python-dotenv and pytest. The official OpenAI SDK is pinned for a later phase.
 
 ## Validate one export offline
 
 From the repository root, run this example without credentials.
 
 ```bash
-python -c "from pathlib import Path; from src.input_validation import load_handover; print(len(load_handover(Path('examples/three-piece.json')).specifications))"
+python -m src.integration examples/three-piece.json --validate-only
 ```
 
-Expected output is `78`. Use `examples/two-piece.json` for the 66-row export. Call `load_handover(path)` for all file, schema, catalog and scope checks. It returns a Pydantic model whose `model_dump()` preserves the parsed input. Rejected inputs raise `InputError` with a stable `code` and a short diagnostic.
+Expected output includes `outcome=success rows=78`. Use `examples/two-piece.json` for the 66-row export. Call `load_handover(path)` for all file, schema, catalog and scope checks. It returns a Pydantic model whose `model_dump()` preserves the parsed input. Rejected inputs raise `InputError` with a stable `code` and a short diagnostic.
 
 The [upstream catalog](contracts/atelier-handover-catalog-339c382.json) supplies all runtime field and option mappings. Each label must match its ordered ID exactly. Three-piece exports require both `vest` and `vestCount`. When closure is delegated, the exporter’s fallback only validates the label. The closure remains undecided.
 
@@ -47,17 +54,33 @@ python -m pytest -p no:cacheprovider -q tests/test_output_validation.py tests/te
 
 Day 3 integration must run preflight before the future LLM call, collect operator approval, save evidence, reserve the submission durably and block uncertain replays before enabling live delivery. Receipt URLs with malformed percent escapes or invalid Unicode produce `DESTINATION_UNCERTAIN`. Standalone Markdown separators are escaped as literal text while ordinary hyphenated words remain unchanged.
 
-## Planned CLI (not implemented yet)
-```bash
-python -m src.integration examples/three-piece.json --validate-only
-python -m src.integration --check-destination
-python -m src.integration examples/three-piece.json --mock
-python -m src.integration examples/three-piece.json --live
-```
-Default is mock. `--validate-only` has no network; `--check-destination` is an explicit read-only Notion check, without LLM or writes. Mock uses no real credentials. Before running `--live`, verify that the entire export is synthetic and free of personal or confidential data. Review the summary against the original rows before confirming the Notion write. Never execute live commands through the coding agent. All commands are targets until implemented and tested.
+## Offline mock delivery
 
-## Configuration
+```bash
+python -m src.integration --help
+python -m src.integration examples/three-piece.json
+python -m src.integration examples/two-piece.json --mock
+```
+
+Mock is the default. Both offline modes skip configuration and network access. The mock uses an in-memory Notion transport, the illustrative summary and receipt for the original three-piece export, and a deterministic summary of the required selections for other valid exports. A mock success creates no real page. `--live` exits with `LIVE_DISABLED` before configuration or network access.
+
+Modes are mutually exclusive. Exit codes are 0 for success, 1 for a failed run and 2 for invalid arguments. Each run saves a local record under `runtime/runs/`. Validated synthetic inputs include the original rows and hash. Mock records also include selected data, mock result, payload and receipt. A write attempt in mock mode means a call to the fake transport. Run records provide no duplicate protection.
+
+## Manual read-only Notion verification
+
 The private Notion database `ATELIER PHUONG — Tailor Handover` requires Name (title), Design ID (text), Content Hash (text), Status (select: Awaiting tailor review). Share only this database with an internal connection with read/insert capabilities. Use its **data source ID**. Copy `.env.example` to `.env` manually and enter credentials privately when needed. Never commit or paste secrets. See the destination contract for the pinned API version and schema.
+
+Only the operator should run this check. Set `NOTION_TOKEN` and `NOTION_DATA_SOURCE_ID` privately using single-line values in the repository's local configuration file or process environment. Nonempty environment variables take precedence. No OpenAI key or source file is needed.
+
+From the repository root in PowerShell, use the verified Day_1 interpreter.
+
+```powershell
+conda activate Day_1
+python -m src.integration --check-destination
+$LASTEXITCODE
+```
+
+Expect `mode=check-destination stage=preflight outcome=success` and exit code 0. This verifies read access and schema only. For `CONFIG_MISSING` or `CONFIG_INVALID`, check both settings privately. For HTTP 401, check the token. For 403 or 404, check connection access and the data source ID. For HTTP 200 with `DESTINATION_FAILED`, check the four properties and status option.
 
 ## File map
 - `AGENTS.md`: concise coding-agent instructions; `contracts.md`: canonical integration contract.
@@ -65,16 +88,17 @@ The private Notion database `ATELIER PHUONG — Tailor Handover` requires Name (
 - `examples/`: original synthetic exports, invalid fixtures and clearly marked illustrative/mock API data.
 - `src/input_validation.py` and `tests/test_input_validation.py` implement and test offline validation. `evidence/` contains sanitized check results.
 - `src/output_validation.py` builds and validates page requests. `src/notion_client.py` handles preflight, creation and receipt validation. Their tests use mock summaries and HTTP responses.
-- `.env.example`, `.gitignore`: configuration names and exclusions; `runtime/`: ignored local registry and run records (created later).
+- `src/integration.py` implements the CLI. `tests/test_integration.py` exercises the modes with isolated configuration and fake HTTP.
+- `.env.example` and `.gitignore` document configuration names and exclusions. `runtime/runs/` holds ignored local run records.
 
 ## Five-day plan
 | Day | Result |
 |---|---|
 | 1 | Contracts, architecture, success criteria and scope review |
-| 2 | Input validation, Notion wrapper, mock write tests, user-run read-only preflight and OpenAI model availability and structured-output checks |
+| 2 | Complete — input validation and rejection, mock delivery and operator-verified Notion read access and schema |
 | 3 | LLM, structured output, complete mock and confirmed live path |
 | 4 | Failure cases, duplicate safety, token/latency evidence and refactoring |
 | 5 | Clean setup, 5–7 minute demo, submission |
 
 ## Limitations
-Synthetic men's two-/three-piece lounge suits only. Label checks are specific to the pinned English catalog. Full garment applicability belongs to the source app. Operators must still verify that exports are synthetic and free of personal data. Fresh installation, other Python versions, live API permissions and model availability remain untested. Future delivery assumes one operator, human review and an intact local registry.
+Synthetic men's two-/three-piece lounge suits only. Label checks are specific to the pinned English catalog. Full garment applicability belongs to the source app. Operators must still verify that exports are synthetic and free of personal data. Fresh installation, other Python versions, Notion write permissions, OpenAI model availability and structured-output support remain unverified. Future delivery assumes one operator, human review and an intact local registry.
