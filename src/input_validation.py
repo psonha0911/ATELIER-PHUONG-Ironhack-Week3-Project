@@ -241,6 +241,11 @@ def load_handover(path: Path) -> Handover:
     return handover
 
 
+def compact_json(data: object) -> str:
+    """Use the same serialization for request limits, transmission and size reporting."""
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
 def selected_preferences(source: Handover) -> list[dict]:
     """Project explicit preferences without changing the original specifications."""
     closure_selected = any(r.field_id == "vest" and r.status == "selected" for r in source.specifications)
@@ -252,6 +257,6 @@ def selected_preferences(source: Handover) -> list[dict]:
         if row.field_id == "vestCount" and not closure_selected:
             item["option_labels"] = [f"{source.neutral_button_rows} button rows"]
         selected.append(item)
-    if len(json.dumps(selected, ensure_ascii=False, separators=(",", ":")).encode()) > 32 * 1024:
+    if len(compact_json(selected).encode()) > 32 * 1024:
         raise InputError("selected preferences exceed 32 KiB", "PROJECTION_TOO_LARGE")
     return selected

@@ -4,7 +4,7 @@ Ironhack AI Consulting & Integration Bootcamp · Project 1
 ## Problem and solution
 Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
 
-**Day 3 Phase 1 complete.** [Offline validation checks](evidence/day3-phase1.md) passed across the full suite of 230 tests. The intended `OPENAI_MODEL` default has been `gpt-6-luna` since Day 1. Account access and strict Responses output support remain unverified.
+**Day 3 Phase 2 complete.** The [Responses wrapper](evidence/day3-phase2.md) passed 33 focused offline tests and the full suite passed 263 tests. It reuses the [Phase 1 validation checks](evidence/day3-phase1.md). The intended `OPENAI_MODEL` default has been `gpt-6-luna` since Day 1. Account access and strict Responses output support remain unverified.
 
 **Day 2 complete — 4 of 4 official requirements met.** The operator reported **202 tests passed in 1.13s** and verified live Notion read access and schema compatibility.
 
@@ -13,7 +13,7 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 - [x] Complete the offline three-piece mock delivery with all 78 rows.
 - [x] Run the Notion client's live read-only preflight with `outcome=success` and exit code 0.
 
-Live page creation remains blocked. Persistent duplicate protection and real LLM transformation are pending. See [input validation](evidence/day2-input-validation.md), [catalog verification](evidence/day2-option-labels.md), [destination tests](evidence/phase4-notion.md), [operator verification](evidence/phase5-cli.md) and [contracts.md](contracts.md).
+Live page creation remains blocked. Persistent duplicate protection and CLI integration of the OpenAI wrapper are pending. See [input validation](evidence/day2-input-validation.md), [catalog verification](evidence/day2-option-labels.md), [destination tests](evidence/phase4-notion.md), [operator verification](evidence/phase5-cli.md) and [contracts.md](contracts.md).
 
 ## Setup and offline tests
 Target Python 3.11+. The existing `Day_1` Conda environment has Python 3.14.6 and all five packages pinned in [requirements.txt](requirements.txt). From the repository root in a Conda-enabled shell, run the following commands.
@@ -25,7 +25,7 @@ python -m pip check
 python -m pytest -p no:cacheprovider -q
 ```
 
-For a fresh environment, install the direct dependencies with `python -m pip install -r requirements.txt` before checking and testing. The current code uses Pydantic v2, requests, python-dotenv and pytest. The official OpenAI SDK is pinned for a later phase.
+For a fresh environment, install the direct dependencies with `python -m pip install -r requirements.txt` before checking and testing. The project uses Pydantic v2, requests, python-dotenv, pytest and the official OpenAI SDK.
 
 ## Validate one export offline
 
@@ -46,6 +46,18 @@ The [upstream catalog](contracts/atelier-handover-catalog-339c382.json) supplies
 `selected_preferences(handover)` projects only selected field IDs, field labels and ordered option labels. It rejects compact JSON over 32 KiB UTF-8. The three-piece example projects 12 of 78 rows and the two-piece example projects 11 of 66. The original rows remain authoritative.
 
 Use `parse_summary_json(text, handover)` for raw JSON or `validate_summary(result, handover)` for a decoded object. Both return a validated `Summary` or raise `SummaryError` with a stable `code`. The mock exercises the raw JSON path. Payload construction rechecks the result and escapes Markdown during rendering. Reference checks cannot prove the accuracy of the prose.
+
+## OpenAI transformation (offline tests)
+
+`src/llm_transform.py` exposes `transform(source, client, *, model=DEFAULT_MODEL)` for a validated handover and a dedicated, injected synchronous OpenAI client. The CLI still runs offline mocks or a separate operator-run Notion preflight. Live submission remains disabled.
+
+The wrapper reads `contracts/llm-prompt.txt` unchanged and sends the compact selected preferences as input. It requests the strict two-field schema generated from `Summary`, then independently validates the returned JSON. Each eligible invocation makes one Responses request with a 32 KiB input data limit, a 600-token output cap, a 30-second SDK timeout and zero retries. It omits temperature pending model-specific support verification. Failures stop the transformation without a fallback or repair call.
+
+The wrapper sets `store=False` and disables HTTP redirects to prevent a second POST. The pinned SDK shares its underlying HTTP client across copies. Disabling redirects through the SDK’s internal `_client` attribute therefore also affects the caller’s client. Recheck this behavior when upgrading the SDK. The timeout applies to individual HTTP operations. Malformed HTTP response JSON or encoding yields `LLM_INVALID_RESPONSE` with elapsed time.
+
+The return value contains a validated summary and metrics. Metrics include the returned model and response ID, reported input/output/total tokens, elapsed seconds and compact source/projected UTF-8 byte counts. Identifiers outside the local format and missing or invalid token counts become null. Valid zero counts are preserved. Usage is null when no valid count is available. `TransformError` exposes a safe code and available metrics even for rejected output. The wrapper writes no run records.
+
+Run the offline SDK tests from the repository root with `python -B -m pytest -p no:cacheprovider -q tests/test_llm_transform.py`.
 
 ## Notion destination (offline tests)
 
@@ -95,6 +107,7 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 - `contracts/` contains the upstream dictionary, generated runtime catalog, historical Day 1 allowlist and compact LLM prompt.
 - `examples/`: original synthetic exports, invalid fixtures and clearly marked illustrative/mock API data.
 - `src/input_validation.py` and `tests/test_input_validation.py` implement and test offline validation. `evidence/` contains sanitized check results.
+- `src/llm_transform.py` handles one Responses call. `tests/test_llm_transform.py` uses both a fake client and the installed SDK with an in-memory HTTP transport.
 - `src/output_validation.py` builds and validates page requests. `src/notion_client.py` handles preflight, creation and receipt validation. Their tests use mock summaries and HTTP responses.
 - `src/integration.py` implements the CLI. `tests/test_integration.py` exercises the modes with isolated configuration and fake HTTP.
 - `.env.example` and `.gitignore` document configuration names and exclusions. `runtime/runs/` holds ignored local run records.
