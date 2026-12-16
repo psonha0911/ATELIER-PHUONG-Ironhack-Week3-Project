@@ -121,7 +121,8 @@ def test_preflight_fails_closed(client: NotionClient, http: Mock, fault: str) ->
 
 
 @pytest.mark.parametrize("status,delay", [(401, None), (403, None), (404, None), (302, None),
-                                         (429, "11"), (429, "invalid")])
+                                         (429, "11"), (429, "invalid"), (429, "00000000060"),
+                                         (429, "99999999999"), (429, "100000000000")])
 def test_no_preflight_retry(http: Mock, client: NotionClient, status: int, delay: str | None) -> None:
     http.get.return_value = response(status, delay=delay)
     with pytest.raises(DestinationError, match="DESTINATION_FAILED"):
@@ -129,8 +130,26 @@ def test_no_preflight_retry(http: Mock, client: NotionClient, status: int, delay
     http.get.assert_called_once()
 
 
+@pytest.mark.parametrize("delay,expected", [
+    (None, None), ("0", 0), ("00000000060", 60), ("2147483647", 2147483647),
+    ("9999999999", 9999999999), ("10000000000", "invalid"),
+    ("synthetic malformed value", "invalid"), ("100000000000", "invalid"), ("9" * 5000, "invalid"),
+])
+def test_post_retry_after_is_normalized_and_safe(http: Mock, client: NotionClient,
+                                                 page: dict, delay: str | None, expected: object) -> None:
+    http.post.return_value = response(429, delay=delay)
+    with pytest.raises(DestinationError) as caught:
+        client.create_page(**page)
+    assert caught.value.status == 429
+    assert caught.value.retry_after == expected
+    if expected == "invalid":
+        assert delay not in str(caught.value)
+    assert caught.value.code == "DESTINATION_FAILED"
+    http.post.assert_called_once()
+
+
 @pytest.mark.parametrize("first", [requests.Timeout(), requests.ConnectionError(), response(503),
-                                  response(429, delay="3")])
+                                  response(429, delay="3"), response(429, delay="00000000003")])
 def test_one_preflight_retry(http: Mock, first: object) -> None:
     sleep = Mock()
     http.get.side_effect = [first, response(200, schema())]

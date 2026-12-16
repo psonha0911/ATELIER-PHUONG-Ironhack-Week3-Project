@@ -4,6 +4,7 @@ import random
 import re
 import time
 from collections.abc import Callable
+from typing import Literal
 from urllib.parse import unquote_to_bytes, urlsplit
 
 import requests
@@ -18,26 +19,33 @@ PROPERTY_TYPES = (
 )
 FAILED = "DESTINATION_FAILED"
 UNCERTAIN = "DESTINATION_UNCERTAIN"
+MAX_RETRY_AFTER = 9_999_999_999
+RetryAfter = int | Literal["invalid"] | None
 
 
 class DestinationError(Exception):
     """Expose only the outcome and safe response metadata."""
 
     def __init__(self, code: str, reason: str, status: int | None = None,
-                 retry_after: int | None = None) -> None:
+                 retry_after: RetryAfter = None) -> None:
         self.code = code
         self.status = status
         self.retry_after = retry_after
         super().__init__(f"{code}: {reason}")
 
 
-def _retry_after(reply: requests.Response) -> int | None:
+def _retry_after(reply: requests.Response) -> RetryAfter:
+    """Keep absent, valid, and unparseable server delays distinct without retaining raw text."""
     value = reply.headers.get("Retry-After")
     if value is None:
         return None
-    if not re.fullmatch(r"[0-9]{1,10}", value.strip()):
-        raise DestinationError(FAILED, "Invalid Retry-After", reply.status_code)
-    return int(value)
+    value = value.strip(" \t")
+    if not re.fullmatch(r"[0-9]+", value):
+        return "invalid"
+    digits = value.lstrip("0") or "0"
+    if len(digits) > len(str(MAX_RETRY_AFTER)):
+        return "invalid"
+    return int(digits)
 
 
 def _check_schema(data: dict, target: str) -> None:
@@ -150,10 +158,10 @@ class NotionClient:
             if status is not None and status != 429 and not 500 <= status < 600:
                 raise DestinationError(FAILED, "Preflight rejected", status)
             retry_after = _retry_after(reply) if reply is not None else None
-            if attempt or (retry_after is not None and retry_after > 10):
+            if attempt or (type(retry_after) is int and retry_after > 10) or retry_after == "invalid":
                 raise DestinationError(FAILED, "Preflight unavailable", status, retry_after)
             backoff = 0.5 * 2**attempt + random.uniform(0, 0.25)
-            self._sleep(max(backoff, retry_after or 0))
+            self._sleep(max(backoff, retry_after if type(retry_after) is int else 0))
 
     def create_page(self, payload: dict, source: Handover, result: object, *,
                     confirmed: bool, reserved: bool) -> dict[str, str]:
@@ -174,7 +182,8 @@ class NotionClient:
         status = reply.status_code
         if status in (400, 401, 403, 404, 429):
             delay = _retry_after(reply) if status == 429 else None
-            raise DestinationError(FAILED, "Page rejected", status, delay)
+            reason = "Page rejected" if delay != "invalid" else "Invalid Retry-After"
+            raise DestinationError(FAILED, reason, status, delay)
         if status != 200:
             raise DestinationError(UNCERTAIN, "Unexpected write response", status)
         try:

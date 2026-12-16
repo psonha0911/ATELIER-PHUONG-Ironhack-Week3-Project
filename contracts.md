@@ -127,6 +127,8 @@ One page per source UUID per configured destination/mode. Hash canonical JSON co
 - Explicit rejection (e.g. 400/401/403/404/429) = DESTINATION_FAILED. An explicit failed state permits a new run only after the operator reviews the rejection, verifies no page was created and confirms retry; keep prior run evidence. Record 429 Retry-After and do not retry before the advised delay. No automatic write retry. A timeout, 5xx, conflict or malformed/mismatched receipt = DESTINATION_UNCERTAIN; block replay and reconcile manually. Treat other ambiguous failures conservatively. No blind write retries.
 - Read-only preflight may retry transient connection/429/5xx failures once with bounded exponential delay + jitter, honoring Retry-After if <= 10 seconds; otherwise stop. Never retry auth/schema failures. No retry loop or circuit breaker. LLM policy above.
 
+Retry-After handling supports ASCII decimal seconds through 9,999,999,999. Leading zeros are allowed. A missing header imposes no delay. A supplied header that cannot be interpreted safely, including an HTTP-date or an oversized value, stops preflight without a retry. For HTTP 429 on POST, it blocks replay in the registry as uncertain until manual reconciliation. Record the safe outcome without storing the raw header.
+
 Scope is one local operator with intact registry, not distributed exactly-once delivery. Registry failure must stop writes. No automatic reconciliation workflow in MVP.
 
 ## Evidence and run modes

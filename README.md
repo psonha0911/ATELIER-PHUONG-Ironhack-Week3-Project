@@ -4,6 +4,8 @@ Ironhack AI Consulting & Integration Bootcamp · Project 1
 ## Problem and solution
 Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
 
+**Day 3 Phase 3 complete.** The Notion client and SQLite registry passed 131 focused tests, including the Retry-After correction. The full offline suite passed 322 tests. The CLI does not use the registry yet. See the [Phase 3 evidence](evidence/day3-phase3.md).
+
 **Day 3 Phase 2 complete.** The [Responses wrapper](evidence/day3-phase2.md) passed 33 focused offline tests and the full suite passed 263 tests. It reuses the [Phase 1 validation checks](evidence/day3-phase1.md). The intended `OPENAI_MODEL` default has been `gpt-6-luna` since Day 1. Account access and strict Responses output support remain unverified.
 
 **Day 2 complete — 4 of 4 official requirements met.** The operator reported **202 tests passed in 1.13s** and verified live Notion read access and schema compatibility.
@@ -13,7 +15,7 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 - [x] Complete the offline three-piece mock delivery with all 78 rows.
 - [x] Run the Notion client's live read-only preflight with `outcome=success` and exit code 0.
 
-Live page creation remains blocked. Persistent duplicate protection and CLI integration of the OpenAI wrapper are pending. See [input validation](evidence/day2-input-validation.md), [catalog verification](evidence/day2-option-labels.md), [destination tests](evidence/phase4-notion.md), [operator verification](evidence/phase5-cli.md) and [contracts.md](contracts.md).
+Live page creation remains blocked. CLI integration of the registry and OpenAI wrapper is pending. See [input validation](evidence/day2-input-validation.md), [catalog verification](evidence/day2-option-labels.md), [destination tests](evidence/phase4-notion.md), [operator verification](evidence/phase5-cli.md) and [contracts.md](contracts.md).
 
 ## Setup and offline tests
 Target Python 3.11+. The existing `Day_1` Conda environment has Python 3.14.6 and all five packages pinned in [requirements.txt](requirements.txt). From the repository root in a Conda-enabled shell, run the following commands.
@@ -74,6 +76,17 @@ python -m pytest -p no:cacheprovider -q tests/test_output_validation.py tests/te
 
 Remaining Day 3 work must run preflight before the future LLM call, collect operator approval, save evidence, reserve the submission durably and block uncertain replays before enabling live delivery. Receipt URLs with malformed percent escapes or invalid Unicode produce `DESTINATION_UNCERTAIN`. Standalone Markdown separators are escaped as literal text while ordinary hyphenated words remain unchanged.
 
+## Persistent duplicate protection (standalone)
+
+`Registry(directory, mode, target)` takes a private storage directory, execution mode and Notion data source UUID. The intended files are `runtime/registry-mock.sqlite3` and `runtime/registry-live.sqlite3`. Keep them local and intact. Tests use temporary directories with synthetic data, including for the live mode label.
+
+- Call `check(source)` before preflight or generation. It checks the canonical content hash for the mode, destination and design UUID. A successful match raises `DUPLICATE`. Changed content requires `REVISION_REQUIRES_REVIEW`.
+- After operator review and evidence preparation, `reserve(source)` checks again under a SQLite write lock. Only a committed pending reservation returns an attempt ID. A registry error must stop delivery.
+- Use `succeed(attempt, receipt)` with the validated Notion receipt or `record_error(attempt, error)` with a POST failure. Pending and uncertain deliveries block replay across restarts. Reconcile them manually by Design ID and Content Hash.
+- Only an explicit rejection can be retried. The caller must pass a `RetryApproval` for that failed attempt to both checks after reviewing the rejection, verifying no page exists and approving the retry. A missing HTTP 429 Retry-After header imposes no delay. Numeric seconds, including zero and values with leading zeros, are recorded and the deadline survives restart. A supplied value the client cannot safely parse blocks replay and requires manual reconciliation. The registry retains previous attempts and never automatically resubmits.
+
+Run `python -B -m pytest -p no:cacheprovider -q tests/test_registry.py` from the repository root. Protection assumes one operator, a reliable system clock and the same intact local database. It cannot recover lost state or independently verify an operator’s answers.
+
 ## Offline mock delivery
 
 ```bash
@@ -109,6 +122,7 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 - `src/input_validation.py` and `tests/test_input_validation.py` implement and test offline validation. `evidence/` contains sanitized check results.
 - `src/llm_transform.py` handles one Responses call. `tests/test_llm_transform.py` uses both a fake client and the installed SDK with an in-memory HTTP transport.
 - `src/output_validation.py` builds and validates page requests. `src/notion_client.py` handles preflight, creation and receipt validation. Their tests use mock summaries and HTTP responses.
+- `src/registry.py` stores SQLite delivery attempts. `tests/test_registry.py` exercises restart, concurrency and rollback behavior.
 - `src/integration.py` implements the CLI. `tests/test_integration.py` exercises the modes with isolated configuration and fake HTTP.
 - `.env.example` and `.gitignore` document configuration names and exclusions. `runtime/runs/` holds ignored local run records.
 
@@ -122,4 +136,4 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 | 5 | Clean setup, 5–7 minute demo, submission |
 
 ## Limitations
-Synthetic men's two-/three-piece lounge suits only. Label checks are specific to the pinned English catalog. Full garment applicability belongs to the source app. Operators must still verify that exports are synthetic and free of personal data. Fresh installation, other Python versions, Notion write permissions, OpenAI model availability and structured-output support remain unverified. Future delivery assumes one operator, human review and an intact local registry.
+Synthetic men's two-/three-piece lounge suits only. Label checks are specific to the pinned English catalog. Full garment applicability belongs to the source app. Operators must still verify that exports are synthetic and free of personal data. Fresh installation, other Python versions, Notion write permissions, OpenAI model availability and structured-output support remain unverified. Future delivery requires human review and integration of the standalone registry.
