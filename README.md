@@ -8,7 +8,7 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 
 **Day 3 live verification complete.** The operator delivered two synthetic exports to private Notion and recorded the two-piece tutor demonstration. The local receipts and SQLite finalizations were verified. See the [Phase 6 evidence](evidence/day3-phase6.md).
 
-**Optional GUI Phase 3.1.** A localhost workspace supports inspection, advisory review and simulated delivery through the same Python workflow as the CLI. The original CLI setup below reproduces the Ironhack submission with the base dependencies. See the [GUI evidence](evidence/gui-phase3.md#phase-31-refinement).
+**Optional GUI Phase 4.** The localhost workspace defaults to offline mock and supports guarded live delivery through the same Python workflow as the CLI. The GUI live path was verified with injected providers. Actual GUI live verification is reserved for the operator in Phase 5. The base requirements still reproduce the Ironhack CLI. See the [GUI Phase 4 evidence](evidence/gui-phase4.md).
 
 ## Quick start
 
@@ -41,7 +41,25 @@ Review the consultation overview, specification counts and separate validation a
 
 The result shows preserved specifications, the validated simulated receipt and a comparison of the measured compact JSON byte sizes. No real Notion page is created. The run ID is under **Technical traceability**. Model name, token counts and provider latency are unavailable in mock mode.
 
-One browser tab owns the draft. A refreshed or restarted session may offer **Start fresh in this tab**, which invalidates the earlier proposal. Changing the upload or execution mode clears approval. **Start new handover** preserves evidence and duplicate protection. The GUI and CLI share the repository mock registry, so a fixture previously delivered through either entry point may already be a duplicate. Live mode is disabled in this GUI phase. The server binds to loopback with CORS and XSRF protections and assumes one local operator. Use the [Phase 3 evidence](evidence/gui-phase3.md) for verified Windows and browser results.
+One browser tab owns the draft. A refreshed or restarted session may offer **Start fresh in this tab**, which invalidates the earlier proposal. Changing the upload, execution mode or configured destination clears approval. **Start new handover** preserves evidence and duplicate protection. The GUI and CLI share the repository mock registry, so a fixture previously delivered through either entry point may already be a duplicate. The standard launch leaves live unavailable. The server binds to loopback with CORS and XSRF protections and assumes one local operator. See the [Phase 3 evidence](evidence/gui-phase3.md) for the mock browser checks.
+
+## GUI live verification — operator only, Phase 5
+
+1. Privately configure the same Notion and OpenAI settings described in [Controlled live verification](#controlled-live-verification). Use the configured private Notion data source and leave `OPENAI_MODEL` unset or set it to `gpt-6-luna`. Keep the existing live registry intact.
+2. Stop any running GUI process. From the repository root in `atelier_week3`, opt in and launch the localhost app.
+
+   ```powershell
+   $env:ATELIER_GUI_LIVE = '1'
+   python -m streamlit run src/gui.py
+   ```
+
+3. Open [the local workspace](http://127.0.0.1:8501) and select **Live**. For a new delivery, upload a newly generated synthetic Atelier export with its original, unused Design ID. Previously delivered files can be used to verify `DUPLICATE` before either provider request.
+4. Inspect the entire validated export and the configured destination ID. Attest that the export is synthetic and safe to share with both providers. Select **Generate advisory summary**. The app runs Notion preflight before requesting an OpenAI summary.
+5. Review the validated AI advisory summary, the exact proposed dossier and every original specification. Confirm the dossier and select **Deliver to Notion (live)** within 10 minutes. Success displays the validated Notion link, review status, row count and provider metrics when reported. Inspect the delivered page privately and use the run ID under **Technical traceability** to match it to the saved run evidence.
+6. Confirm persistent duplicate protection by uploading the same file again. If delivery is uncertain or Notion confirms delivery while local finalization is incomplete, stop and reconcile privately by Design ID and Content Hash. Keep the live registry and evidence for the run. The GUI blocks replays after explicit rejections. The CLI retains the deliberate `RETRY` flow for eligible rejections.
+7. Keep private page addresses, destination IDs, credentials and full run records out of public evidence. Stop the GUI and clear the opt-in with `Remove-Item Env:ATELIER_GUI_LIVE` before restarting in mock-only mode.
+
+Concurrent CLI and GUI preparation can make separate OpenAI requests before either reaches the delivery reservation. The shared SQLite registry allows only one pending reservation for the same design and destination.
 
 ## Verified live results
 
@@ -208,6 +226,7 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 - `src/output_validation.py` builds and validates page requests. `src/notion_client.py` handles preflight, creation and receipt validation. Their tests use mock summaries and HTTP responses.
 - `src/registry.py` stores SQLite delivery attempts. `tests/test_registry.py` exercises restart, concurrency and rollback behavior.
 - `src/workflow.py` shares inspection, validated review and delivery. `tests/test_workflow.py` exercises upload validation, approval, cleanup and shared replay protection.
+- `src/provider_config.py` loads server-side settings and constructs the guarded live clients for both interfaces. `tests/test_gui_live.py` exercises Phase 4 using injected providers.
 - `src/integration.py` implements the CLI. `tests/test_integration.py` exercises the modes with isolated configuration and fake HTTP.
 - `.env.example` and `.gitignore` document configuration names and exclusions. `runtime/runs/` holds ignored local run records.
 

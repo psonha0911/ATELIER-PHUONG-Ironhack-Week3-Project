@@ -10,7 +10,7 @@ import pytest
 import requests
 from openai import DefaultHttpxClient, OpenAI
 
-from src import evidence, integration, workflow
+from src import evidence, integration, provider_config, workflow
 from src.notion_client import PROPERTY_TYPES, STATUS
 from src.output_validation import MOCK_TARGET
 
@@ -36,12 +36,12 @@ class NotionTransport(requests.adapters.BaseAdapter):
 def live(tmp_path, monkeypatch):
     monkeypatch.setattr(os, "environ", {})
     monkeypatch.setattr(integration, "RUNS", tmp_path / "runs")
-    monkeypatch.setattr(integration, "CONFIG_PATH", tmp_path / "synthetic-settings")
+    monkeypatch.setattr(provider_config, "CONFIG_PATH", tmp_path / "synthetic-settings")
     config = {
         "NOTION_TOKEN": "synthetic-notion-value", "NOTION_DATA_SOURCE_ID": TARGET,
         "OPENAI_API_KEY": "synthetic-openai-value", "OPENAI_MODEL": "gpt-6-luna",
     }
-    monkeypatch.setattr(integration, "getenv", Mock(side_effect=config.get))
+    monkeypatch.setattr(provider_config, "getenv", Mock(side_effect=config.get))
     steps = []
     options = {"preflight": 200, "post": 200, "llm_text": None}
 
@@ -62,6 +62,8 @@ def live(tmp_path, monkeypatch):
         else:
             steps.append("post")
             assert request.method == "POST" and request.url == "https://api.notion.com/v1/pages"
+            if before_post := options.get("before_post"):
+                before_post()
             if options["post"] == "timeout":
                 raise requests.Timeout("synthetic transport diagnostic")
             reply.status_code = options["post"]
@@ -79,6 +81,8 @@ def live(tmp_path, monkeypatch):
             for name in sent["properties"]:
                 body["properties"][name].update(sent["properties"][name])
             body["url"] += "?token=synthetic-query#synthetic-fragment"
+            if options.get("bad_receipt"):
+                body["object"] = "page-mismatch"
             if reply.status_code == 429:
                 reply.headers["Retry-After"] = "synthetic malformed delay"
         reply._content = json.dumps(body).encode()
@@ -101,12 +105,19 @@ def live(tmp_path, monkeypatch):
         assert body["text"]["format"]["strict"] is True and body["store"] is False
         assert set(request.extensions["timeout"].values()) == {30}
         assert all(set(row) == {"field_id", "field_label", "option_labels"} for row in json.loads(body["input"]))
+        if options.get("llm_failure") == "timeout":
+            raise httpx2.ReadTimeout("synthetic socket diagnostic", request=request)
+        if options.get("llm_failure") == "invalid":
+            return httpx2.Response(200, content=b"invalid provider response")
         result = {"summary": "A lounge suit.", "source_field_ids": ["cut", "type", "lower", "pieces"]}
+        content = [{"type": "output_text", "annotations": [],
+                    "text": options["llm_text"] or json.dumps(result)}]
+        if options.get("llm_failure") == "refusal":
+            content = [{"type": "refusal", "refusal": "synthetic refusal"}]
         return httpx2.Response(200, json={
             "id": "resp_synthetic", "object": "response", "model": "gpt-6-luna", "status": "completed",
             "output": [{"type": "message", "id": "msg_synthetic", "role": "assistant", "status": "completed",
-                        "content": [{"type": "output_text", "annotations": [],
-                                     "text": options["llm_text"] or json.dumps(result)}]}],
+                        "content": content}],
             "usage": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
         })
 
@@ -114,9 +125,9 @@ def live(tmp_path, monkeypatch):
         assert kwargs == {"trust_env": False, "follow_redirects": False}
         return DefaultHttpxClient(transport=httpx2.MockTransport(openai_reply), **kwargs)
 
-    monkeypatch.setattr(integration, "Session", Mock(side_effect=session))
-    monkeypatch.setattr(integration, "DefaultHttpxClient", Mock(side_effect=sdk_http))
-    monkeypatch.setattr(integration, "OpenAI", Mock(side_effect=OpenAI))
+    monkeypatch.setattr(provider_config, "Session", Mock(side_effect=session))
+    monkeypatch.setattr(provider_config, "DefaultHttpxClient", Mock(side_effect=sdk_http))
+    monkeypatch.setattr(provider_config, "OpenAI", Mock(side_effect=OpenAI))
     reader = Mock()
     monkeypatch.setattr(integration, "_read_operator", reader)
     return steps, options, reader, config
@@ -264,8 +275,8 @@ def test_live_cli_stops_at_failed_boundary(live, monkeypatch, fault, calls, code
         options["post"] = int(fault[-3:])
     assert run(name) == 1
     if fault == "invalid_input":
-        integration.getenv.assert_not_called()
-        integration.Session.assert_not_called()
+        provider_config.getenv.assert_not_called()
+        provider_config.Session.assert_not_called()
     assert steps == calls
     first, = records()
     assert first["error_code"] == code
@@ -302,7 +313,7 @@ def test_noninteractive_live_prompt_cannot_accept_piped_input(monkeypatch):
 
 def test_synthetic_config_file_can_supply_live_settings(live):
     steps, _, reader, config = live
-    integration.CONFIG_PATH.write_text(
+    provider_config.CONFIG_PATH.write_text(
         "\n".join(f"{key}={value}" for key, value in config.items()), encoding="utf-8"
     )
     config.clear()

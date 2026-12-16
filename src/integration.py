@@ -1,31 +1,26 @@
 """CLI configuration, confirmation and reporting for synthetic handovers."""
 
 import argparse
-import re
 import sys
 from collections.abc import Callable
 from contextlib import ExitStack
-from io import StringIO
-from os import getenv
 from pathlib import Path
 
-from dotenv import dotenv_values
-from openai import DefaultHttpxClient, OpenAI
-from requests import Session
+from openai import OpenAI
 
+from src import provider_config
 from src.confirmation import confirm_privacy, review_delivery
 from src.evidence import EvidenceError, new_run, prepare
 from src.input_validation import Handover, InputError, load_handover
-from src.llm_transform import DEFAULT_MODEL, TransformError
+from src.llm_transform import TransformError
 from src.notion_client import FAILED, MAX_RETRY_AFTER, DestinationError, NotionClient
 from src.operator_messages import operator_guidance
-from src.output_validation import MOCK_TARGET, PayloadError, SummaryError, content_hash, normalize_uuid
+from src.output_validation import MOCK_TARGET, PayloadError, SummaryError, content_hash
 from src.registry import RegistryError, RetryApproval
 from src.workflow import ROOT, RUNS, Workflow, WorkflowError, mock_providers
 
 
 EXAMPLES = ROOT / "examples"
-CONFIG_PATH = ROOT / ".env"
 
 
 class CliError(Exception):
@@ -55,52 +50,6 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     if args.mode != "check-destination" and args.source is None:
         raise CliError("CLI_ARGUMENTS")
     return args
-
-
-def _settings(*keys: str) -> dict[str, str]:
-    """Read only requested settings, with nonempty process values taking precedence."""
-    values = {key: getenv(key) for key in keys}
-    if not all(values.values()):
-        try:
-            with CONFIG_PATH.open(encoding="utf-8-sig") as stream:
-                names = "|".join(re.escape(key) for key in keys)
-                setting = re.compile(rf"^\s*(?:export\s+)?(?:{names})\s*=")
-                lines = (line for line in stream if setting.match(line))
-                local = dotenv_values(stream=StringIO("".join(lines)), interpolate=False)
-        except FileNotFoundError:
-            local = {}
-        except (OSError, UnicodeError):
-            raise CliError("CONFIG_INVALID") from None
-        values = {key: values[key] or local.get(key) for key in keys}
-    return {key: (values[key] or "").strip() for key in keys}
-
-
-def _notion_config() -> tuple[str, str]:
-    settings = _settings("NOTION_TOKEN", "NOTION_DATA_SOURCE_ID")
-    token, target = settings["NOTION_TOKEN"], settings["NOTION_DATA_SOURCE_ID"]
-    if not token or not target:
-        raise CliError("CONFIG_MISSING")
-    try:
-        target = normalize_uuid(target)
-    except PayloadError:
-        raise CliError("CONFIG_INVALID") from None
-    if target == MOCK_TARGET or not token.isascii() or not token.isprintable():
-        raise CliError("CONFIG_INVALID")
-    return token, target
-
-
-def _openai_client(stack: ExitStack) -> OpenAI:
-    config = _settings("OPENAI_API_KEY", "OPENAI_MODEL")
-    key = config["OPENAI_API_KEY"]
-    if not key:
-        raise CliError("CONFIG_MISSING")
-    if (not key.isascii() or not key.isprintable()
-            or (config["OPENAI_MODEL"] or DEFAULT_MODEL) != DEFAULT_MODEL
-            or getenv("OPENAI_CUSTOM_HEADERS")):
-        raise CliError("CONFIG_INVALID")
-    http = stack.enter_context(DefaultHttpxClient(trust_env=False, follow_redirects=False))
-    return OpenAI(api_key=key, base_url="https://api.openai.com/v1", http_client=http,
-                  timeout=30, max_retries=0)
 
 
 def _read_operator(prompt: str) -> str:
@@ -170,24 +119,23 @@ def _run_mock(source: Handover, run: dict) -> None:
 def _execute(args: argparse.Namespace, run: dict) -> bool:
     if args.mode == "check-destination":
         run["stage"] = "configuration"
-        token, target = _notion_config()
+        token, target = provider_config.notion_config()
         run["stage"] = "preflight"
-        with Session() as http:
-            NotionClient(http, target, token=token).preflight()
+        with ExitStack() as stack:
+            provider_config.notion_client(stack, token, target).preflight()
         return False
 
     run["stage"] = "input"
     source = load_handover(args.source)
     if args.mode == "live":
         run["stage"] = "configuration"
-        token, target = _notion_config()
+        token, target = provider_config.notion_config()
 
         def notion_factory(stack: ExitStack) -> NotionClient:
-            http = stack.enter_context(Session())
-            return NotionClient(http, target, token=token, allow_live_write=True)
+            return provider_config.notion_client(stack, token, target, allow_live_write=True)
 
         _submit(source, run, target, notion_factory=notion_factory,
-                openai_factory=_openai_client, read=_read_operator)
+                openai_factory=provider_config.openai_client, read=_read_operator)
         return True
     if args.mode == "mock":
         _run_mock(source, run)
@@ -220,7 +168,7 @@ def _report(run: dict, *, saved: bool = False) -> int:
         if type(delay) is int and 0 <= delay <= MAX_RETRY_AFTER:
             print(f"Retry-After {delay} seconds", file=sys.stderr)
         guidance = operator_guidance(run["error_code"], run["stage"],
-                                     write_attempted=run["destination_write_attempted"])
+                                     write_attempted=run["destination_write_attempted"], mode=run["mode"])
         if guidance:
             print(guidance, file=sys.stderr)
         return 2 if run["error_code"] == "CLI_ARGUMENTS" else 1
@@ -237,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
         saved = _execute(args, run)
         if not saved:
             run["outcome"] = "success"
-    except (CliError, WorkflowError) as exc:
+    except (CliError, WorkflowError, provider_config.ConfigError) as exc:
         run["error_code"] = str(exc)
     except (InputError, SummaryError, TransformError) as exc:
         run.update(outcome="failed", error_code=exc.code)

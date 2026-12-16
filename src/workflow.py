@@ -71,13 +71,13 @@ class Approval:
 class Workflow:
     """A single run. Hold one instance per draft and discard it when inputs change."""
 
-    def __init__(self, run: dict, target: str, *, runs: Path = RUNS,
+    def __init__(self, run: dict, target: str | Callable[[], str], *, runs: Path = RUNS,
                  clock: Callable[[], float] = monotonic) -> None:
         self._run = run
         self._run_id = str(UUID(run["run_id"]))
         self._mode = run["mode"]
-        self._target = normalize_uuid(target)
-        if self._mode not in ("live", "mock") or (self._mode == "mock") != (self._target == MOCK_TARGET):
+        self._target = target
+        if self._mode not in ("live", "mock"):
             raise WorkflowError("CLI_ARGUMENTS")
         self._runs = runs
         self._path = runs / f"{self._run_id}.json"
@@ -114,11 +114,18 @@ class Workflow:
                 source = data.model_copy(deep=True)
             source_json = source.model_dump_json().encode("utf-8")
             digest = sha256(data if isinstance(data, bytes) else source_json).hexdigest()
+            if callable(self._target):
+                self._run["stage"] = "configuration"
+                target = normalize_uuid(self._target())
+            else:
+                target = normalize_uuid(self._target)
+            if (self._mode == "mock") != (target == MOCK_TARGET):
+                raise WorkflowError("CLI_ARGUMENTS")
             self._run["stage"] = "registry"
-            registry = Registry(self._runs.parent, self._mode, self._target)
+            registry = Registry(self._runs.parent, self._mode, target)
             registry.check(source, retry=retry)
             self._registry, self._retry = registry, retry
-            binding = RunBinding(self._run_id, digest, self._mode, self._target)
+            binding = RunBinding(self._run_id, digest, self._mode, target)
             self._inspection = Inspection(binding, source_json)
             self._source = source
             self._phase = "inspected"
@@ -256,7 +263,7 @@ class Workflow:
     def cancel(self) -> None:
         """Cancel before delivery and persist the existing safe cancellation outcome."""
         with self._lock:
-            if self._phase not in ("new", "inspected", "review"):
+            if self._phase not in ("new", "inspected", "review", "expired"):
                 raise WorkflowError("APPROVAL_INVALID")
             self._close_locked()
             self._run.update(record_outcome(self._path, self._run, cancelled=True))

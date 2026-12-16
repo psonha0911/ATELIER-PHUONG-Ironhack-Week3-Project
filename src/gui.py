@@ -6,13 +6,15 @@ from uuid import uuid4
 
 import streamlit as st
 
+from src import provider_config
 from src.gui_controller import DraftController, DraftError, DraftView
 from src.input_validation import MAX_BYTES
 from src.operator_messages import operator_guidance
 from src.workflow import REVIEW_SECONDS
 
 STEPS = (("upload", "Inspect export"), ("review", "Review proposal"), ("result", "Delivery record"))
-MODES = {"Offline mock": "mock", "Live · unavailable": "live"}
+MODES = {"Offline mock": "mock", "Live": "live", "Live · unavailable": "live"}
+PRIVACY_ATTESTATION = "I inspected the entire export and confirm it is synthetic and safe to share with OpenAI and Notion."
 CONSULTATION_FIELDS = (
     ("type", "Garment"), ("pieces", "Configuration"), ("cut", "Tailoring"),
     ("color", "Selected colour"), ("use", "Occasion or purpose"),
@@ -85,7 +87,7 @@ STYLE = """
 
 @st.cache_resource
 def _controller() -> DraftController:
-    return DraftController()
+    return DraftController(allow_live=provider_config.gui_live_enabled())
 
 
 def _owner() -> str:
@@ -103,6 +105,8 @@ def _show_action_error() -> None:
     code = st.session_state.pop("action_error", None)
     if code == "LIVE_DISABLED":
         st.warning("Live execution is unavailable. Select Offline mock to continue.")
+    elif code == "PRIVACY_REQUIRED":
+        st.warning("Inspect the current export and confirm it is synthetic before requesting a live summary.")
     elif code == "EVIDENCE_FAILED":
         st.error("Local evidence could not be saved. Check workspace write access before starting again.")
     elif code:
@@ -184,7 +188,9 @@ def _show_issue(view: DraftView) -> None:
         "REVIEW_EXPIRED": "The review expired",
         "EVIDENCE_FAILED": "Local evidence could not be saved",
         "REGISTRY_FAILED": "Local registry could not be updated",
-        "DESTINATION_FAILED": "Mock destination rejected the request",
+        "DESTINATION_FAILED": "Notion request rejected" if view.mode == "live" else "Mock destination rejected the request",
+        "CONFIG_MISSING": "Required live configuration is missing",
+        "CONFIG_INVALID": "Live configuration failed validation",
         "INVALID_PAYLOAD": "The proposed dossier failed validation",
         "APPROVAL_INVALID": "The proposal needs a fresh review",
     }
@@ -193,7 +199,7 @@ def _show_issue(view: DraftView) -> None:
     if view.guidance:
         st.caption(view.guidance)
     if view.retry_after is not None and view.retry_after > 0:
-        st.caption(f"Retry-After reported by the mock destination: {view.retry_after} seconds.")
+        st.caption(f"Retry-After: {view.retry_after} seconds.")
 
 
 def _counts(source: dict) -> None:
@@ -216,13 +222,14 @@ def _selected_facts(source: dict, fields: tuple[tuple[str, str], ...] = CONSULTA
 
 def _upload(controller: DraftController, owner: str, view: DraftView | None, mode: str) -> None:
     source = _source(view) if view and view.inspection else None
+    live = mode == "live"
     left, right = st.columns([1.7, 1], gap="large")
     with left:
         st.subheader("Inspect an Atelier export")
         key = f"upload-{st.session_state.upload_epoch}"
         st.file_uploader(
             "Drop a JSON export here or browse · 256 KiB maximum", type=["json"], key=key, max_upload_size=1,
-            disabled=mode != "mock", on_change=_file_changed, args=(controller, owner, key),
+            disabled=live and not controller.allow_live, on_change=_file_changed, args=(controller, owner, key),
         )
         st.caption("The upload widget has a 1 MB transport limit. Atelier accepts exports up to 256 KiB.")
         if view:
@@ -236,27 +243,45 @@ def _upload(controller: DraftController, owner: str, view: DraftView | None, mod
                 st.badge("Duplicate and revision check passed", color="blue")
             _show_issue(view)
     with right, st.container(border=True):
-        if mode == "live":
+        if live and not controller.allow_live:
             st.subheader("Live delivery is unavailable")
             st.caption("When live mode is enabled, inspect the entire export before sharing it with OpenAI and Notion.")
             st.checkbox("I confirm this export contains only synthetic data.", disabled=True)
+        elif source is None and live:
+            st.subheader("Live handover")
+            st.caption("After validation, inspect the entire export before authorizing a request to either provider.")
         elif source is None:
             st.subheader("Offline rehearsal")
             st.markdown("Review a simulated Notion dossier using one synthetic Atelier Phuong export.")
         else:
             st.subheader("Consultation overview")
             _selected_facts(source)
-    if mode != "mock" or not view or source is None or view.code:
+    if not view or source is None or view.code:
         return
+    assert view.inspection is not None
     _counts(source)
-    if st.button("Generate advisory summary", type="primary", key=f"generate-{view.run_id}"):
-        with st.spinner("Preparing the simulated advisory summary…"):
+    if live:
+        st.caption("Configured private Notion data source")
+        st.text(view.inspection.binding.target)
+        _source_preview(source, expanded=True)
+    attested = st.checkbox(PRIVACY_ATTESTATION, key=f"privacy-{view.run_id}") if live else False
+    if st.button("Generate advisory summary", type="primary", key=f"generate-{view.run_id}",
+                 disabled=live and not attested):
+        spinner = "Checking the destination and generating the advisory summary…" if live else (
+            "Preparing the simulated advisory summary…"
+        )
+        with st.spinner(spinner):
             try:
-                controller.generate(owner, view.run_id)
+                controller.generate(owner, view.run_id, privacy=view.inspection if attested else None)
             except DraftError as exc:
                 _remember_error(exc)
         st.rerun()
-    with st.expander("Inspect full source JSON"):
+    if not live:
+        _source_preview(source)
+
+
+def _source_preview(source: dict, *, expanded: bool = False) -> None:
+    with st.expander("Inspect full source JSON", expanded=expanded):
         st.code(json.dumps(source, indent=2, ensure_ascii=False), language="json", wrap_lines=True)
 
 
@@ -299,7 +324,8 @@ def _traceability(view: DraftView, source: dict) -> None:
         if view.review:
             payload = view.review.payload
             digest = payload["properties"]["Content Hash"]["rich_text"][0]["text"]["content"]
-            details.extend([f"Content hash: {digest}", f"Mock destination: {view.review.binding.target}"])
+            destination = "Notion data source" if view.mode == "live" else "Mock destination"
+            details.extend([f"Content hash: {digest}", f"{destination}: {view.review.binding.target}"])
         if view.inspection:
             details.append(f"Upload SHA-256: {view.inspection.binding.input_digest}")
         with st.container(key="technical-trace"):
@@ -318,13 +344,15 @@ def _review_clock(controller: DraftController, owner: str, run_id: str) -> None:
 def _review(controller: DraftController, owner: str, view: DraftView) -> None:
     assert view.review is not None
     source = _source(view)
+    live = view.mode == "live"
     left, right = st.columns([1.8, 1], gap="large")
     with left:
         st.subheader("Review the proposed dossier")
         with st.container(border=True):
-            st.markdown("**Advisory summary · simulated**")
+            st.markdown("**Advisory summary · AI-generated**" if live else "**Advisory summary · simulated**")
             st.text(view.review.result["summary"])
-            st.caption("In live mode, only the advisory summary is AI-generated. The specifications below come from the export.")
+            st.caption("The specifications below come directly from the export." if live else
+                       "In live mode, only the advisory summary is AI-generated. The specifications below come from the export.")
         st.markdown("**Selected preferences at a glance**")
         _selected_facts(source, REVIEW_FIELDS)
         st.caption(f"All {len(source['specifications'])} original specifications are available in the sections below.")
@@ -334,8 +362,12 @@ def _review(controller: DraftController, owner: str, view: DraftView) -> None:
             st.code(view.review.payload["markdown"], language=None, wrap_lines=True, height=320)
         _traceability(view, source)
     with right, st.container(border=True):
-        st.subheader("Approve mock delivery")
-        st.markdown("Approve this exact dossier for a simulated delivery. Suggested defaults remain unapproved by the customer.")
+        st.subheader("Approve live delivery" if live else "Approve mock delivery")
+        st.markdown("Approve this exact dossier for delivery to the configured private Notion data source." if live else
+                    "Approve this exact dossier for a simulated delivery.")
+        if live:
+            st.text(view.review.binding.target)
+        st.caption("Suggested defaults remain unapproved by the customer.")
         if view.review_seconds:
             _review_clock(controller, owner, view.run_id)
         else:
@@ -344,9 +376,10 @@ def _review(controller: DraftController, owner: str, view: DraftView) -> None:
             "I reviewed the exact proposal and all original specifications.", disabled=not view.review_seconds,
             key=f"approve-{view.run_id}",
         )
-        if st.button("Deliver to Notion (mock)", type="primary", width="stretch",
+        if st.button("Deliver to Notion (live)" if live else "Deliver to Notion (mock)",
+                     type="primary", width="stretch",
                      disabled=not approved or not view.review_seconds, key=f"deliver-{view.run_id}"):
-            with st.spinner("Recording simulated delivery…"):
+            with st.spinner("Delivering the approved dossier…" if live else "Recording simulated delivery…"):
                 try:
                     controller.deliver(owner, view.run_id, view.review, confirmed=approved)
                 except DraftError as exc:
@@ -373,11 +406,17 @@ def _size_comparison(original: int, projected: int) -> None:
 def _result(controller: DraftController, owner: str, view: DraftView) -> None:
     source = _source(view)
     complete = view.outcome == "success"
+    live = view.mode == "live"
     st.subheader("Handover complete" if complete else "Delivery record")
     if complete:
-        st.success("Simulated delivery complete · mock receipt validated")
-        st.caption("Offline simulation. No real Notion page was created.")
+        st.success("Live delivery complete · Notion receipt validated" if live else
+                   "Simulated delivery complete · mock receipt validated")
+        if not live:
+            st.caption("Offline simulation. No real Notion page was created.")
     else:
+        if view.destination_outcome == "confirmed":
+            destination = "Notion" if live else "The simulated destination"
+            st.warning(f"{destination} confirmed delivery. Local finalization is incomplete.")
         _show_issue(view)
     counts, delivery = st.columns([1.2, 1], gap="large")
     with counts, st.container(border=True):
@@ -394,25 +433,29 @@ def _result(controller: DraftController, owner: str, view: DraftView) -> None:
         st.markdown("**Consultation overview**")
         _selected_facts(source)
         if view.status and view.destination_outcome == "confirmed":
-            st.markdown(f"**{escape(view.status)} (simulated)**")
+            status = view.status if live else f"{view.status} (simulated)"
+            st.markdown(f"**{escape(status)}**")
+            if view.page_url:
+                st.link_button("Open validated Notion dossier", view.page_url)
         elif view.destination_outcome == "confirmed":
-            st.caption("Mock destination confirmed")
+            st.caption("Notion confirmed delivery" if live else "Mock destination confirmed")
         elif view.write_attempted:
-            st.caption("Simulated request attempted · review the outcome above")
+            st.caption("Notion request attempted · review the outcome above" if live else
+                       "Simulated request attempted · review the outcome above")
         else:
-            st.caption("No mock delivery attempted")
+            st.caption("No Notion delivery attempted" if live else "No mock delivery attempted")
         if st.button("Start new handover", type="primary", width="stretch", key=f"restart-{view.run_id}"):
             _reset(controller, owner, view.run_id)
             st.rerun()
     with st.expander("Provider metrics"):
-        if view.model:
-            st.text(f"Model: {view.model}")
-        if view.usage:
-            st.text(" · ".join(f"{key.title()}: {value if value is not None else 'unavailable'}"
-                               for key, value in view.usage.items()))
-        if view.elapsed_seconds is not None:
-            st.text(f"Transformation latency: {view.elapsed_seconds:.2f} s")
-        if view.model is None and view.usage is None and view.elapsed_seconds is None:
+        if live:
+            st.text(f"Model: {view.model or 'unavailable'}")
+            for name in ("input", "output", "total"):
+                value = (view.usage or {}).get(f"{name}_tokens")
+                st.text(f"{name.title()} tokens: {value if value is not None else 'unavailable'}")
+            latency = f"{view.elapsed_seconds:.2f} s" if view.elapsed_seconds is not None else "unavailable"
+            st.text(f"OpenAI request latency: {latency}")
+        else:
             st.caption("Provider model, tokens and latency are unavailable in mock mode.")
     _traceability(view, source)
 
@@ -436,7 +479,8 @@ def main(controller: DraftController | None = None) -> None:
             st.rerun()
         return
     mode = st.radio(
-        "Execution mode", list(MODES), horizontal=True, key="mode_choice",
+        "Execution mode", ["Offline mock", "Live" if controller.allow_live else "Live · unavailable"],
+        horizontal=True, key="mode_choice",
         on_change=_switch_mode, args=(controller, owner, view.run_id if view else None),
     )
     if view and view.stage == "review":
