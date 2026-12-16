@@ -4,9 +4,11 @@ Ironhack AI Consulting & Integration Bootcamp · Project 1
 ## Problem and solution
 Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
 
+**Day 3 Phase 5 complete for offline verification.** After the review fixes, 205 focused tests and all 367 offline tests passed. Live execution is blocked pending review. See the [Phase 5 evidence](evidence/day3-phase5.md).
+
 **Day 3 Phase 4 complete.** After the receipt URL sanitation fix, 134 focused tests and all 342 offline tests passed. See the [Phase 4 evidence](evidence/day3-phase4.md).
 
-**Day 3 Phase 3 complete.** The Notion client and SQLite registry passed 131 focused tests, including the Retry-After correction. The full offline suite passed 322 tests. The CLI does not use the registry yet. See the [Phase 3 evidence](evidence/day3-phase3.md).
+**Day 3 Phase 3 complete.** The Notion client and SQLite registry passed 131 focused tests, including the Retry-After correction. The full offline suite passed 322 tests at that milestone. See the [Phase 3 evidence](evidence/day3-phase3.md).
 
 **Day 3 Phase 2 complete.** The [Responses wrapper](evidence/day3-phase2.md) passed 33 focused offline tests and the full suite passed 263 tests. It reuses the [Phase 1 validation checks](evidence/day3-phase1.md). The intended `OPENAI_MODEL` default has been `gpt-6-luna` since Day 1. Account access and strict Responses output support remain unverified.
 
@@ -17,7 +19,7 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 - [x] Complete the offline three-piece mock delivery with all 78 rows.
 - [x] Run the Notion client's live read-only preflight with `outcome=success` and exit code 0.
 
-Live page creation remains blocked. CLI integration of the registry and OpenAI wrapper is pending. See [input validation](evidence/day2-input-validation.md), [catalog verification](evidence/day2-option-labels.md), [destination tests](evidence/phase4-notion.md), [operator verification](evidence/phase5-cli.md) and [contracts.md](contracts.md).
+The shared submission workflow uses the registry and supports the OpenAI wrapper through an injected client. The CLI currently exposes offline delivery and the separate operator-run Notion preflight. See the [integration contract](contracts.md).
 
 ## Setup and offline tests
 Target Python 3.11+. The clean `atelier_week3` Conda environment was created from [requirements.txt](requirements.txt) with Python 3.14.6. Verification on 16 December 2026 passed `pip check` and all 322 offline tests in 2.67s. From the repository root in a Conda-enabled shell, run:
@@ -76,11 +78,11 @@ python -m pytest -p no:cacheprovider -q tests/test_output_validation.py tests/te
 3. **Live page creation is blocked in the client.** A successful read-only preflight and both caller flags cannot enable a live POST. Mock creation still requires both flags and compares the reviewed payload against the source and summary before sending the validated UTF-8 bytes once to the fake transport. Requests use API version `2026-12-01`, 5/30-second connect/read timeouts and disabled redirects.
 4. Only a matching HTTP 200 page receipt counts as success. Explicit rejection raises `DESTINATION_FAILED` with the HTTP status and any numeric 429 delay. Timeouts, conflicts, 5xx responses and invalid receipts raise `DESTINATION_UNCERTAIN`. Never automatically retry a write. Reconcile an uncertain outcome by Design ID before taking further action.
 
-Remaining Day 3 work must run preflight before the future LLM call, collect operator approval, save evidence, reserve the submission durably and block uncertain replays before enabling live delivery. Receipt URLs with malformed percent escapes or invalid Unicode produce `DESTINATION_UNCERTAIN`. Standalone Markdown separators are escaped as literal text while ordinary hyphenated words remain unchanged.
+The submission workflow runs preflight before transformation. It saves approved request evidence and reserves the submission before delivery. Receipt URLs with malformed percent escapes or invalid Unicode produce `DESTINATION_UNCERTAIN`. Standalone Markdown separators are escaped as literal text while ordinary hyphenated words remain unchanged.
 
-## Persistent duplicate protection (standalone)
+## Persistent duplicate protection
 
-`Registry(directory, mode, target)` takes a private storage directory, execution mode and Notion data source UUID. The intended files are `runtime/registry-mock.sqlite3` and `runtime/registry-live.sqlite3`. Keep them local and intact. Tests use temporary directories with synthetic data, including for the live mode label.
+`Registry(directory, mode, target)` takes a private storage directory, execution mode and Notion data source UUID. Mock delivery uses `runtime/registry-mock.sqlite3`. The injected live workflow uses a separate `registry-live.sqlite3` in its configured storage directory. Keep both local and intact. Tests use temporary directories with synthetic data.
 
 - Call `check(source)` before preflight or generation. It checks the canonical content hash for the mode, destination and design UUID. A successful match raises `DUPLICATE`. Changed content requires `REVISION_REQUIRES_REVIEW`.
 - After operator review and evidence preparation, `reserve(source)` checks again under a SQLite write lock. Only a committed pending reservation returns an attempt ID. A registry error must stop delivery.
@@ -95,7 +97,9 @@ The standalone privacy check displays the full validated export for inspection b
 
 The evidence helper validates the approved request and atomically saves a pending snapshot. It uses a flushed temporary file in the same directory and then replaces the run file. It records cancellation, sanitized destination failures and validated receipt fields. Stored receipt URLs omit query strings and fragments and retain the page path. On a failed write or replacement it reports `EVIDENCE_FAILED` and preserves any previously saved snapshot. Keep run records under ignored `runtime/`.
 
-The existing offline CLI uses the atomic writer for its final run record. Sequencing the confirmations, pending evidence and SQLite reservation around delivery is Phase 5 work. Live delivery remains disabled.
+The injected live workflow runs both operator checks. The default mock simulates approval for its fake POST. A retryable rejection requires a new `RETRY` attestation after any server delay. An unparseable HTTP 429 Retry-After value yields `DESTINATION_UNCERTAIN` in the CLI and evidence and blocks replay in the registry.
+
+The workflow saves a validated receipt as `destination_outcome=confirmed` with local processing pending. It records overall success only after SQLite commits and the final evidence snapshot is saved. If local persistence fails after POST, the CLI reports failure and requires manual reconciliation by Design ID and Content Hash. An unfinished reservation blocks replay as uncertain. A committed success blocks replay as a duplicate even if the final evidence write fails.
 
 ## Offline mock delivery
 
@@ -107,7 +111,7 @@ python -m src.integration examples/two-piece.json --mock
 
 Mock is the default. Both offline modes skip configuration and network access. The mock uses an in-memory Notion transport, the illustrative summary and receipt for the original three-piece export, and a deterministic summary of the required selections for other valid exports. A mock success creates no real page. `--live` exits with `LIVE_DISABLED` before configuration or network access.
 
-Modes are mutually exclusive. Exit codes are 0 for success, 1 for a failed run and 2 for invalid arguments. Each run saves a local record under `runtime/runs/`. Validated synthetic inputs include the original rows and hash. Mock records also include selected data, mock result, payload and receipt. A write attempt in mock mode means a call to the fake transport. Run records provide no duplicate protection.
+Modes are mutually exclusive. Exit codes are 0 for success, 1 for failure or cancellation and 2 for invalid arguments. Each run saves a local record under `runtime/runs/` when storage is available. Successful mocks include the original rows and hash, selected data, mock result, payload and receipt. A write attempt in mock mode means a call to the fake transport. Running the same export again returns `DUPLICATE` before preflight or summary generation. Use the other supplied export for a second distinct delivery.
 
 ## Manual read-only Notion verification
 
@@ -146,4 +150,4 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 | 5 | Clean setup, 5–7 minute demo, submission |
 
 ## Limitations
-Synthetic men's two-/three-piece lounge suits only. Label checks are specific to the pinned English catalog. Full garment applicability belongs to the source app. Operators must still verify that exports are synthetic and free of personal data. Fresh installation, other Python versions, Notion write permissions, OpenAI model availability and structured-output support remain unverified. Future delivery requires human review and integration of the standalone registry.
+Synthetic men's two-/three-piece lounge suits only. Label checks are specific to the pinned English catalog. Full garment applicability belongs to the source app. Operators must still verify that exports are synthetic and free of personal data. Notion write permissions, OpenAI model availability and structured-output support remain unverified. The submission workflow assumes one operator, an intact local registry and a reliable system clock.

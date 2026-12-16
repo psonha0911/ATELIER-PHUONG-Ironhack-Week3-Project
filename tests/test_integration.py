@@ -109,6 +109,16 @@ def test_mock_keeps_delegated_closure_out_of_projection(tmp_path: Path) -> None:
     assert run["source"] == data
 
 
+def test_default_mock_blocks_duplicate_across_cli_runs(capsys: pytest.CaptureFixture) -> None:
+    assert integration.main([THREE]) == 0
+    assert integration.main([THREE]) == 1
+    assert "DUPLICATE" in capsys.readouterr().err
+    records = [json.loads(path.read_bytes()) for path in integration.RUNS.glob("*.json")]
+    assert len(records) == 2
+    rejected = next(run for run in records if run["error_code"] == "DUPLICATE")
+    assert not rejected["destination_write_attempted"] and "result" not in rejected
+
+
 @pytest.mark.parametrize("raw,code", [
     ('{"summary":"A","summary":"B"}', "LLM_INVALID_JSON"),
     ('{"summary":"A"}', "LLM_MISSING_FIELD"),

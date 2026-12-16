@@ -11,7 +11,7 @@ from typing import Literal
 from uuid import uuid4
 
 from src.input_validation import Handover
-from src.notion_client import MAX_RETRY_AFTER, DestinationError, FAILED, UNCERTAIN, _page_url
+from src.notion_client import MAX_RETRY_AFTER, DestinationError, FAILED, UNCERTAIN, page_url_for_storage
 from src.output_validation import MOCK_TARGET, STATUS, content_hash, normalize_uuid
 
 
@@ -147,7 +147,7 @@ class Registry:
             row = self._pending(db, attempt)
             try:
                 page_id = normalize_uuid(receipt["page_id"])
-                url = _page_url(receipt["url"])
+                url = page_url_for_storage(receipt["url"])
                 if (normalize_uuid(receipt["data_source_id"]) != row["data_source_id"]
                         or normalize_uuid(receipt["design_id"]) != row["design_id"]
                         or receipt["content_hash"] != row["content_hash"] or receipt["status"] != STATUS):

@@ -84,6 +84,11 @@ def _property_value(prop: dict, kind: str) -> str:
     return "".join(item["text"]["content"] for item in fragments)
 
 
+def page_url_for_storage(value: str) -> str:
+    """Keep the validated Notion page path and omit transient URL components."""
+    return _page_url(value).split("#", 1)[0].split("?", 1)[0]
+
+
 def validate_receipt(data: dict, payload: dict) -> dict[str, str]:
     """Verify the receipt against the submitted page and retain only delivery facts."""
     parent = data["parent"]

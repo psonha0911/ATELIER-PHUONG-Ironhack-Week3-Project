@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from src.input_validation import Handover, selected_preferences
 from src.llm_transform import TransformMetrics
-from src.notion_client import FAILED, MAX_RETRY_AFTER, UNCERTAIN, DestinationError, _page_url
+from src.notion_client import FAILED, MAX_RETRY_AFTER, UNCERTAIN, DestinationError, page_url_for_storage
 from src.output_validation import (
     MOCK_TARGET, STATUS, content_hash, normalize_uuid, validate_payload, validate_summary,
 )
@@ -27,9 +27,7 @@ def prepare(path: Path, record: dict) -> None:
     try:
         if "receipt" in record:
             receipt = record["receipt"]
-            url = _page_url(receipt["url"])
-            # Strip literal delimiters while keeping the validated page path byte for byte.
-            record = {**record, "receipt": {**receipt, "url": url.split("#", 1)[0].split("?", 1)[0]}}
+            record = {**record, "receipt": {**receipt, "url": page_url_for_storage(receipt["url"])}}
         path.parent.mkdir(parents=True, exist_ok=True)
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
                                 suffix=".tmp", delete=False) as stream:
@@ -74,10 +72,11 @@ def prepare_delivery(path: Path, run: dict, source: Handover, result: object, pa
     return record
 
 
-def _receipt(record: dict, receipt: dict[str, str]) -> dict[str, str]:
+def validated_delivery_receipt(record: dict, receipt: dict[str, str]) -> dict[str, str]:
+    """Bind the sanitized receipt fields to the prepared request."""
     try:
         fields = {
-            "page_id": normalize_uuid(receipt["page_id"]), "url": _page_url(receipt["url"]),
+            "page_id": normalize_uuid(receipt["page_id"]), "url": page_url_for_storage(receipt["url"]),
             "design_id": normalize_uuid(receipt["design_id"]),
             "data_source_id": normalize_uuid(receipt["data_source_id"]),
             "content_hash": receipt["content_hash"], "status": receipt["status"],
@@ -93,7 +92,7 @@ def _receipt(record: dict, receipt: dict[str, str]) -> dict[str, str]:
 
 def record_outcome(path: Path, record: dict, *, attempted: bool = False,
                    cancelled: bool = False, error: DestinationError | None = None,
-                   receipt: dict[str, str] | None = None) -> None:
+                   receipt: dict[str, str] | None = None, registry_pending: bool = False) -> dict:
     """Save a cancellation, destination failure, or validated delivery receipt."""
     final = dict(record, destination_write_attempted=attempted)
     if cancelled and not attempted and error is None and receipt is None:
@@ -108,7 +107,12 @@ def record_outcome(path: Path, record: dict, *, attempted: bool = False,
             if delay == "invalid" or (type(delay) is int and 0 <= delay <= MAX_RETRY_AFTER):
                 final["retry_after"] = delay
     elif attempted and receipt is not None and not cancelled:
-        final.update(outcome="success", error_code=None, receipt=_receipt(record, receipt))
+        final.update(
+            outcome="pending" if registry_pending else "success",
+            destination_outcome="confirmed", error_code=None,
+            receipt=validated_delivery_receipt(record, receipt),
+        )
     else:
         raise EvidenceError("EVIDENCE_FAILED")
     prepare(path, final)
+    return final

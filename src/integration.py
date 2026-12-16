@@ -1,24 +1,30 @@
-"""CLI for offline handovers and explicit read-only Notion checks."""
+"""CLI and submission workflow for validated synthetic handovers."""
 
 import argparse
 import json
 import re
 import sys
+from collections.abc import Callable
+from dataclasses import asdict
 from io import StringIO
 from os import getenv
 from pathlib import Path
 from unittest.mock import Mock
 
 from dotenv import dotenv_values
+from openai import OpenAI
 from requests import Session
 
-from src.evidence import EvidenceError, new_run, prepare
+from src.confirmation import confirm_privacy, review_delivery
+from src.evidence import EvidenceError, new_run, prepare, prepare_delivery, record_outcome, validated_delivery_receipt
 from src.input_validation import Handover, InputError, load_handover, selected_preferences
-from src.notion_client import DestinationError, NotionClient, PROPERTY_TYPES, STATUS
+from src.llm_transform import DEFAULT_MODEL, TransformError, transform
+from src.notion_client import FAILED, UNCERTAIN, DestinationError, NotionClient, PROPERTY_TYPES, STATUS
 from src.output_validation import (
     MOCK_TARGET, PayloadError, SummaryError, build_payload, content_hash, normalize_uuid,
     parse_summary_json,
 )
+from src.registry import Registry, RegistryError, RetryApproval
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,31 +87,146 @@ def _notion_config() -> tuple[str, str]:
     return token, target
 
 
-def _mock_page(source: Handover, run: dict) -> dict:
-    original = run["source"] == json.loads((EXAMPLES / "three-piece.json").read_bytes())
+def _mock_summary(source: Handover, original: bool) -> dict:
     if original:
         raw = (EXAMPLES / "llm_response_illustrative.json").read_text(encoding="utf-8")
     else:
-        pieces = next(r.option_ids[0] for r in source.specifications if r.field_id == "pieces")
+        pieces = next(row.option_ids[0] for row in source.specifications if row.field_id == "pieces")
         raw = json.dumps({
             "summary": f"{pieces.capitalize()}-piece men's lounge suit with trousers.",
             "source_field_ids": ["cut", "type", "lower", "pieces"],
         })
-    result = parse_summary_json(raw, source).model_dump()
-    run["stage"] = "mock-payload"
-    payload = build_payload(source, result, MOCK_TARGET)
-    run.update(mock_result=result, payload=payload, usage=None)
-    receipt = json.loads((EXAMPLES / "notion_response_mock.json").read_bytes())
-    # Keep the original receipt independent. Adapt only source-specific properties otherwise.
-    if not original:
-        for name in ("Name", "Design ID", "Content Hash"):
-            receipt["properties"][name].update(payload["properties"][name])
-    return receipt
+    return parse_summary_json(raw, source).model_dump()
+
+
+def _retry_approval(registry: Registry, source: Handover, read: Callable[[str], str]) -> RetryApproval | None:
+    try:
+        registry.check(source)
+    except RegistryError as exc:
+        if exc.code != FAILED or not exc.attempt_id or exc.retry_after:
+            raise
+        try:
+            answer = read(
+                f"Previous POST was rejected (HTTP {exc.status}). Review the rejection and verify that "
+                "no page exists for this design. Type RETRY to attest to both and approve a new attempt: "
+            )
+        except (EOFError, KeyboardInterrupt):
+            answer = ""
+        if answer.strip() != "RETRY":
+            raise CliError("OPERATOR_CANCELLED") from None
+        retry = RetryApproval(exc.attempt_id, reviewed=True, verified_no_page=True, approved=True)
+        registry.check(source, retry=retry)
+        return retry
+    return None
+
+
+def _deliver(path: Path, run: dict, notion: NotionClient, registry: Registry, attempt: str,
+             source: Handover, result: object, confirmed: bool) -> None:
+    """Persist the receipt before finalizing SQLite. Publish success only after both writes."""
+    receipt = None
+    error = None
+    try:
+        reply = notion.create_page(run["payload"], source, result, confirmed=confirmed, reserved=True)
+        receipt = validated_delivery_receipt(run, reply)
+    except DestinationError as exc:
+        if exc.status == 429 and exc.retry_after == "invalid":
+            error = DestinationError(UNCERTAIN, "Unparseable Retry-After", 429, "invalid")
+        else:
+            error = exc
+    except (Exception, KeyboardInterrupt):
+        error = DestinationError(UNCERTAIN, "Write outcome unknown")
+
+    run["destination_write_attempted"] = True
+    if receipt is not None:
+        run.update(destination_outcome="confirmed", stage="registry-finalization")
+    try:
+        final = record_outcome(
+            path, run, attempted=True, error=error, receipt=receipt, registry_pending=receipt is not None,
+        )
+    except EvidenceError as exc:
+        run.update(outcome="failed", error_code=str(exc))
+        return
+    run.update(final)
+    try:
+        if error is not None:
+            registry.record_error(attempt, error)
+        else:
+            registry.succeed(attempt, final["receipt"])
+    except RegistryError:
+        run.update(outcome="failed", error_code=UNCERTAIN)
+        try:
+            prepare(path, run)
+        except EvidenceError:
+            run["error_code"] = "EVIDENCE_FAILED"
+        return
+
+    if receipt is not None:
+        completed = dict(run, stage="complete", outcome="success")
+        try:
+            prepare(path, completed)
+        except EvidenceError as exc:
+            run.update(outcome="failed", error_code=str(exc))
+        else:
+            run.update(completed)
+
+
+def _submit(source: Handover, run: dict, notion: NotionClient, *,
+            openai_client: OpenAI | None = None, model: str = DEFAULT_MODEL,
+            mock_summary: Callable[[Handover], dict] | None = None,
+            read: Callable[[str], str] = input, display: Callable[[str], None] = print,
+            retry_read: Callable[[str], str] | None = None) -> None:
+    """Run the delivery workflow with caller-owned clients and no credential loading."""
+    mode = run["mode"]
+    if mode not in ("mock", "live"):
+        raise CliError("CLI_ARGUMENTS")
+    path = RUNS / f"{run['run_id']}.json"
+    run["stage"] = "registry"
+    registry = Registry(RUNS.parent, mode, notion.target)
+    try:
+        retry = _retry_approval(registry, source, retry_read or read)
+    except CliError:
+        run.update(record_outcome(path, run, cancelled=True))
+        return
+    run["stage"] = "privacy"
+    if mode == "live" and not confirm_privacy(source, read=read, display=display):
+        run.update(record_outcome(path, run, cancelled=True))
+        return
+    run.update(source=source.model_dump(), content_hash=content_hash(source))
+    run["stage"] = "preflight"
+    notion.preflight()
+    run["stage"] = "transformation"
+    run["selected"] = selected_preferences(source)
+    metrics = None
+    if mode == "mock" and mock_summary is not None:
+        result = mock_summary(source)
+    elif mode == "live" and openai_client is not None:
+        try:
+            result, metrics = transform(source, openai_client, model=model)
+        except TransformError as exc:
+            run.update(asdict(exc.metrics))
+            raise
+        run.update(asdict(metrics))
+    else:
+        raise CliError("CONFIG_MISSING")
+
+    run["stage"] = "review"
+    payload = build_payload(source, result, notion.target)
+    confirmed = review_delivery(source, result, payload, notion.target, read=read, display=display)
+    if not confirmed:
+        run.update(record_outcome(path, run, cancelled=True))
+        return
+    if mode == "mock":
+        run["mock_result"] = result
+    run["stage"] = "evidence"
+    run.update(prepare_delivery(path, run, source, result, payload, notion.target, metrics=metrics))
+    run["stage"] = "reservation"
+    attempt = registry.reserve(source, retry=retry)
+    run.update(stage="delivery", attempt_id=attempt)
+    _deliver(path, run, notion, registry, attempt, source, result, confirmed)
 
 
 def _run_mock(source: Handover, run: dict) -> None:
-    """Exercise both Notion methods with an isolated in-memory transport."""
-    run["stage"] = "mock-preflight"
+    """Exercise the submission flow with synthetic providers and simulated delivery approval."""
     http = Mock(spec_set=["get", "post"])
     properties = {name: {"type": kind} for name, kind in PROPERTY_TYPES}
     properties["Status"]["select"] = {"options": [{"name": STATUS}]}
@@ -113,22 +234,27 @@ def _run_mock(source: Handover, run: dict) -> None:
     http.get.return_value.json.return_value = {
         "object": "data_source", "id": MOCK_TARGET, "properties": properties,
     }
-    client = NotionClient(http, MOCK_TARGET)
-    client.preflight()
+    original = source.model_dump() == json.loads((EXAMPLES / "three-piece.json").read_bytes())
 
-    run["stage"] = "mock-summary"
-    http.post.return_value.status_code = 200
-    http.post.return_value.json.return_value = _mock_page(source, run)
-    run["stage"] = "mock-create"
-    try:
-        run["receipt"] = client.create_page(
-            run["payload"], source, run["mock_result"], confirmed=True, reserved=True
-        )
-    finally:
-        run["destination_write_attempted"] = http.post.called
+    def post(url: str, *, data: bytes, **options: object) -> Mock:
+        page = json.loads((EXAMPLES / "notion_response_mock.json").read_bytes())
+        if not original:
+            payload = json.loads(data)
+            for name in ("Name", "Design ID", "Content Hash"):
+                page["properties"][name].update(payload["properties"][name])
+        reply = Mock(status_code=200)
+        reply.json.return_value = page
+        return reply
+
+    http.post.side_effect = post
+    _submit(
+        source, run, NotionClient(http, MOCK_TARGET),
+        mock_summary=lambda handover: _mock_summary(handover, original),
+        read=lambda _: "DELIVER", display=lambda _: None, retry_read=input,
+    )
 
 
-def _execute(args: argparse.Namespace, run: dict) -> None:
+def _execute(args: argparse.Namespace, run: dict) -> bool:
     if args.mode == "live":
         raise CliError("LIVE_DISABLED")
     if args.mode == "check-destination":
@@ -137,25 +263,29 @@ def _execute(args: argparse.Namespace, run: dict) -> None:
         run["stage"] = "preflight"
         with Session() as http:
             NotionClient(http, target, token=token).preflight()
-        return
+        return False
 
     run["stage"] = "input"
     source = load_handover(args.source)
-    run.update(source=source.model_dump(), content_hash=content_hash(source))
     if args.mode == "mock":
-        run["selected"] = selected_preferences(source)
         _run_mock(source, run)
+        return True
+    run.update(source=source.model_dump(), content_hash=content_hash(source))
+    return False
 
 
-def _report(run: dict) -> int:
+def _report(run: dict, *, saved: bool = False) -> int:
     try:
         path = RUNS / f"{run['run_id']}.json"
-        prepare(path, run)
+        if not saved:
+            prepare(path, run)
     except EvidenceError:
         print("stage=evidence error=EVIDENCE_FAILED", file=sys.stderr)
         return 1
 
     line = f"mode={run['mode']} stage={run['stage']} outcome={run['outcome']}"
+    if run.get("destination_outcome") == "confirmed":
+        line += " destination=confirmed"
     if "source" in run:
         line += f" rows={len(run['source']['specifications'])}"
     if run["error_code"]:
@@ -163,6 +293,9 @@ def _report(run: dict) -> int:
         if run.get("http_status"):
             line += f" HTTP={run['http_status']}"
         print(line, file=sys.stderr)
+        if run["destination_write_attempted"] and run["error_code"] in (UNCERTAIN, "EVIDENCE_FAILED"):
+            print("Manual reconciliation required. Check the destination by Design ID and Content Hash "
+                  "before any further attempt.", file=sys.stderr)
         return 2 if run["error_code"] == "CLI_ARGUMENTS" else 1
     print(line)
     return 0
@@ -170,15 +303,21 @@ def _report(run: dict) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     run = new_run("unknown")
+    saved = False
     try:
         args = _arguments(argv)
         run["mode"] = args.mode
-        _execute(args, run)
-        run["outcome"] = "success"
+        saved = _execute(args, run)
+        if not saved:
+            run["outcome"] = "success"
     except CliError as exc:
         run["error_code"] = str(exc)
-    except (InputError, SummaryError) as exc:
-        run["error_code"] = exc.code
+    except (InputError, SummaryError, TransformError) as exc:
+        run.update(outcome="failed", error_code=exc.code)
+    except RegistryError as exc:
+        run.update(outcome="failed", error_code=exc.code, http_status=exc.status, retry_after=exc.retry_after)
+    except EvidenceError as exc:
+        run.update(outcome="failed", error_code=str(exc))
     except DestinationError as exc:
         run.update(error_code=exc.code, http_status=exc.status, retry_after=exc.retry_after)
     except PayloadError:
