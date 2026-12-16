@@ -4,36 +4,31 @@ Ironhack AI Consulting & Integration Bootcamp · Project 1
 ## Problem and solution
 Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
 
-**Day 3 Phase 6 ready for operator verification.** The explicit live CLI passed 190 focused tests with injected transports and all 385 offline tests. The two real submissions are pending. See the [Phase 6 evidence](evidence/day3-phase6.md).
+**Day 3 complete.** The operator delivered two synthetic exports to private Notion and recorded the two-piece tutor demonstration. The local receipts and SQLite finalizations were verified. The separate offline suite passed 385 tests, including 190 focused tests with injected transports. See the [Phase 6 evidence](evidence/day3-phase6.md).
 
-**Day 3 Phase 5 complete for offline verification.** After the review fixes, 205 focused tests and all 367 offline tests passed. See the [Phase 5 evidence](evidence/day3-phase5.md).
+## Quick start
 
-**Day 3 Phase 4 complete.** After the receipt URL sanitation fix, 134 focused tests and all 342 offline tests passed. See the [Phase 4 evidence](evidence/day3-phase4.md).
-
-**Day 3 Phase 3 complete.** The Notion client and SQLite registry passed 131 focused tests, including the Retry-After correction. The full offline suite passed 322 tests at that milestone. See the [Phase 3 evidence](evidence/day3-phase3.md).
-
-**Day 3 Phase 2 complete.** The [Responses wrapper](evidence/day3-phase2.md) passed 33 focused offline tests and the full suite passed 263 tests. It reuses the [Phase 1 validation checks](evidence/day3-phase1.md). The intended `OPENAI_MODEL` default has been `gpt-6-luna` since Day 1. Account access and strict Responses output support remain unverified.
-
-**Day 2 complete — 4 of 4 official requirements met.** The operator reported **202 tests passed in 1.13s** and verified live Notion read access and schema compatibility.
-
-- [x] Validate the three-piece export successfully with all 78 rows.
-- [x] Reject the missing-ID input with `INPUT_MISSING_FIELD`.
-- [x] Complete the offline three-piece mock delivery with all 78 rows.
-- [x] Run the Notion client's live read-only preflight with `outcome=success` and exit code 0.
-
-The CLI defaults to offline mock delivery. The operator can explicitly request a reviewed live submission or a separate read-only Notion check. See the [integration contract](contracts.md).
-
-## Setup and offline tests
-Target Python 3.11+. The clean `atelier_week3` Conda environment was created from [requirements.txt](requirements.txt) with Python 3.14.6. Verification on 16 December 2026 passed `pip check` and all 322 offline tests in 2.67s. From the repository root in a Conda-enabled shell, run:
+From the repository root in a Conda-enabled shell, create the environment and run the synthetic mock. The mock requires no credentials or provider calls. If the environment already exists, skip creation and installation.
 
 ```bash
+conda create --name atelier_week3 python=3.14.6 pip
 conda activate atelier_week3
-python --version
+python -m pip install -r requirements.txt
 python -m pip check
-python -m pytest -p no:cacheprovider -q
+python -m src.integration examples/three-piece.json
 ```
 
-For a fresh environment, install the direct dependencies with `python -m pip install -r requirements.txt` before checking and testing. The project uses Pydantic v2, requests, python-dotenv, pytest and the official OpenAI SDK.
+The first mock submission reports `outcome=success` and `rows=78`. A repeat in the same mock registry returns `DUPLICATE`. Run the full offline suite with `python -m pytest -p no:cacheprovider -q`. The original clean environment check passed `pip check` and 322 tests in 2.67s on 16 December 2026.
+
+## Verified live results
+
+| Execution | Specifications | Returned model | Tokens in / out / total | OpenAI latency | JSON bytes original → projected | Reduction | Outcome |
+|---|---:|---|---:|---:|---:|---:|---|
+| Three-piece technical acceptance | 78 | `gpt-6-luna` | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 | 90.75% | Confirmed and finalized |
+| Two-piece tutor demonstration | 66 | `gpt-6-luna` | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 | 89.93% | Confirmed and finalized |
+| Earlier three-piece attempt | 78 | `gpt-6-luna` | 423 / 141 / 564 | 3.23 s | 11,927 → 1,103 | 90.75% | Cancelled at review, no POST |
+
+Both validated receipts recorded `Awaiting tailor review` and matched finalized SQLite entries. A separate live invocation recorded `DUPLICATE` at the registry check before preflight, transformation or POST. Its evidence omits the fixture identity and has no model or token metrics. Byte reduction compares compact UTF-8 JSON. Token counts are the actual API-reported usage.
 
 ## Validate one export offline
 
@@ -184,9 +179,9 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 |---|---|
 | 1 | Contracts, architecture, success criteria and scope review |
 | 2 | Complete — input validation and rejection, mock delivery and operator-verified Notion read access and schema |
-| 3 | Selected preferences and summary validation, OpenAI transformation, persistent duplicate protection, evidence and confirmed delivery |
+| 3 | Complete — validated summaries, persistent duplicate protection, and two confirmed live deliveries |
 | 4 | Failure and replay tests, token and latency review, refactoring |
 | 5 | Clean setup, 5–7 minute demo, submission |
 
 ## Limitations
-Synthetic men's two-/three-piece lounge suits only. Label checks are specific to the pinned English catalog. Full garment applicability belongs to the source app. Operators must still verify that exports are synthetic and free of personal data. Notion write permissions, OpenAI model availability and structured-output support remain unverified. The submission workflow assumes one operator, an intact local registry and a reliable system clock.
+Synthetic men's two-/three-piece lounge suits only. Label checks are specific to the pinned English catalog. Full garment applicability belongs to the source app. Operators must still verify that exports are synthetic and free of personal data and review the generated summary. Live verification covers the configured model and destination for these two fixtures. The submission workflow assumes one operator, an intact local registry and a reliable system clock.

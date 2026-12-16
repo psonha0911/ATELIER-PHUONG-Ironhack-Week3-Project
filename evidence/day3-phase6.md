@@ -1,4 +1,6 @@
-# Day 3 Phase 6 — Controlled live readiness
+# Day 3 Phase 6 — Controlled live verification
+
+## Offline verification
 
 The CLI was verified offline in `atelier_week3` with Python 3.14.6. Requests used an injected adapter and OpenAI used an in-memory HTTP transport. Both providers returned synthetic responses and all run records and SQLite files were isolated in test storage.
 
@@ -34,4 +36,18 @@ python -m src.integration examples/two-piece.json --live
 $LASTEXITCODE
 ```
 
-Both real runs are pending. The [operator runbook](../README.md#controlled-live-verification) gives the prompts, expected outputs, private evidence checks and reconciliation steps. Provider access, live structured-output compatibility, Notion write permissions and real page content remain unverified.
+## Verified live results
+
+The operator reported two successful submissions with exit code 0 and recorded the two-piece tutor demonstration. A read-only check matched each validated receipt and its content hash to a finalized SQLite entry. Both entries were successful and both receipts showed `Awaiting tailor review`. These results come from the live run records and registry. The offline counts above use injected transports.
+
+| Execution | Specifications | Returned model | Input / output / total tokens | OpenAI request latency | Compact JSON original → projected | Reduction | Outcome |
+|---|---:|---|---:|---:|---:|---:|---|
+| Three-piece technical acceptance | 78 | `gpt-6-luna` | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 bytes | 90.75% | `success`, destination confirmed, registry finalized |
+| Two-piece tutor demonstration | 66 | `gpt-6-luna` | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 bytes | 89.93% | `success`, destination confirmed, registry finalized |
+| Earlier three-piece attempt | 78 | `gpt-6-luna` | 423 / 141 / 564 | 3.23 s | 11,927 → 1,103 bytes | 90.75% | `OPERATOR_CANCELLED` at delivery review, no POST |
+
+The cancelled attempt reached OpenAI and incurred the reported token usage. A separate live run was rejected with `DUPLICATE` at the registry check before preflight, transformation or POST. Its evidence omits the fixture identity, specification count and API metrics. The successful records both make an identical submission to the same destination ineligible.
+
+Latency covers the OpenAI request, and the reduction is the difference between compact UTF-8 source and projected JSON sizes. The byte counts exclude prompt and schema overhead. The token figures are provider-reported.
+
+For private inspection and reconciliation steps, see the [operator runbook](../README.md#controlled-live-verification).
