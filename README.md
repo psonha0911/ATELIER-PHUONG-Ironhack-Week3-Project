@@ -8,6 +8,8 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 
 **Day 3 live verification complete.** The operator delivered two synthetic exports to private Notion and recorded the two-piece tutor demonstration. The local receipts and SQLite finalizations were verified. See the [Phase 6 evidence](evidence/day3-phase6.md).
 
+**GUI Phase 5 live acceptance complete.** The operator delivered a fresh synthetic summer two-piece handover through the localhost GUI. The saved receipt matched the finalized SQLite entry, all 66 specifications were preserved, and re-uploading the same export returned `DUPLICATE` before provider calls. The GUI defaults to offline mock. The base requirements still reproduce the standalone Ironhack CLI. [GUI live acceptance evidence](evidence/gui-phase5.md)
+
 ## Quick start
 
 From the repository root in a Conda-enabled shell, create the environment and run the synthetic mock. The mock requires no credentials or provider calls. If the environment already exists, skip creation and installation.
@@ -20,17 +22,56 @@ python -m pip check
 python -m src.integration examples/three-piece.json
 ```
 
-The first mock submission reports `outcome=success` and `rows=78`. A repeat in the same mock registry returns `DUPLICATE`. Run the full offline suite with `python -m pytest -p no:cacheprovider -q`. The original clean environment check passed `pip check` and 322 tests in 2.67s on 16 December 2026.
+The first mock submission reports `outcome=success` and `rows=78`. A repeat in the same mock registry returns `DUPLICATE`. Run the full offline suite with `python -m pytest -p no:cacheprovider -q`. Default discovery starts in `tests/` and skips the local `runtime/` tree. The browser-interface tests require the optional Streamlit dependency and skip in the CLI-only environment. In the managed Windows shell, pytest needed a writable temporary root for test fixtures. See the [verification commands](evidence/gui-phase2.md#pre-commit-review).
+
+## Optional offline GUI
+
+From the repository root in `atelier_week3`, install the optional dependencies and launch the app.
+
+```powershell
+conda activate atelier_week3
+python -m pip install -r requirements-gui.txt
+python -m pip check
+python -m streamlit run src/gui.py
+```
+
+Open [the local workspace](http://127.0.0.1:8501). Drop or browse for one synthetic Atelier JSON export up to 256 KiB. Streamlit's uploader displays a 1 MB transport limit. The application still enforces the 256 KiB export limit.
+
+Review the consultation overview, specification counts and separate validation and duplicate checks. Select **Generate advisory summary** to create a simulated proposal. Review the advisory text, selected preferences, suggested defaults and delegated decisions. The exact proposed Markdown and copyable traceability are available in collapsed technical sections. The delivery checkbox approves the dossier only. Suggested defaults remain unapproved by the customer. Select **Deliver to Notion (mock)** within 10 minutes.
+
+The result shows preserved specifications, the validated simulated receipt and a comparison of the measured compact JSON byte sizes. No real Notion page is created. The run ID is under **Technical traceability**. Model name, token counts and provider latency are unavailable in mock mode.
+
+One browser tab owns the draft. A refreshed or restarted session may offer **Start fresh in this tab**, which invalidates the earlier proposal. Changing the upload, execution mode or configured destination clears approval. **Start new handover** preserves evidence and duplicate protection. The GUI and CLI share the repository mock registry, so a fixture previously delivered through either entry point may already be a duplicate. The standard launch leaves live unavailable. The server binds to loopback with CORS and XSRF protections and assumes one local operator. See the [Phase 3 evidence](evidence/gui-phase3.md) for the mock browser checks.
+
+## GUI live verification — operator only, Phase 5
+
+1. Privately configure the same Notion and OpenAI settings described in [Controlled live verification](#controlled-live-verification). Use the configured private Notion data source and leave `OPENAI_MODEL` unset or set it to `gpt-6-luna`. Keep the existing live registry intact.
+2. Stop any running GUI process. From the repository root in `atelier_week3`, opt in and launch the localhost app.
+
+   ```powershell
+   $env:ATELIER_GUI_LIVE = '1'
+   python -m streamlit run src/gui.py
+   ```
+
+3. Open [the local workspace](http://127.0.0.1:8501) and select **Live**. For a new delivery, upload a newly generated synthetic Atelier export with its original, unused Design ID. Previously delivered files can be used to verify `DUPLICATE` before either provider request.
+4. Inspect the entire validated export and the configured destination ID. Attest that the export is synthetic and safe to share with both providers. Select **Generate advisory summary**. The app runs Notion preflight before requesting an OpenAI summary.
+5. Review the validated AI advisory summary, the exact proposed dossier and every original specification. Confirm the dossier and select **Deliver to Notion (live)** within 10 minutes. Success displays the validated Notion link, review status, row count and provider metrics when reported. Inspect the delivered page privately and use the run ID under **Technical traceability** to match it to the saved run evidence.
+6. Confirm persistent duplicate protection by uploading the same file again. If delivery is uncertain or Notion confirms delivery while local finalization is incomplete, stop and reconcile privately by Design ID and Content Hash. Keep the live registry and evidence for the run. The GUI blocks replays after explicit rejections. The CLI retains the deliberate `RETRY` flow for eligible rejections.
+7. Keep private page addresses, destination IDs, credentials and full run records out of public evidence. Stop the GUI and clear the opt-in with `Remove-Item Env:ATELIER_GUI_LIVE` before restarting in mock-only mode.
+
+Concurrent CLI and GUI preparation can make separate OpenAI requests before either reaches the delivery reservation. The shared SQLite registry allows only one pending reservation for the same design and destination.
 
 ## Verified live results
 
 | Execution | Specifications | Returned model | Tokens in / out / total | OpenAI latency | JSON bytes original → projected | Reduction | Outcome |
 |---|---:|---|---:|---:|---:|---:|---|
-| Three-piece technical acceptance | 78 | `gpt-6-luna` | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 | 90.75% | Confirmed and finalized |
-| Two-piece tutor demonstration | 66 | `gpt-6-luna` | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 | 89.93% | Confirmed and finalized |
-| Earlier three-piece attempt | 78 | `gpt-6-luna` | 423 / 141 / 564 | 3.23 s | 11,927 → 1,103 | 90.75% | Cancelled at review, no POST |
+| CLI three-piece technical acceptance | 78 | `gpt-6-luna` | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 | 90.75% | Confirmed and finalized |
+| CLI two-piece tutor demonstration | 66 | `gpt-6-luna` | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 | 89.93% | Confirmed and finalized |
+| GUI summer two-piece acceptance | 66 | `gpt-6-luna` | 613 / 216 / 829 | 4.01 s | 10,041 → 1,923 | 80.85% | Confirmed and finalized |
 
-Both validated receipts recorded `Awaiting tailor review` and matched finalized SQLite entries. A separate live invocation recorded `DUPLICATE` at the registry check before preflight, transformation or POST. Its evidence omits the fixture identity and has no model or token metrics. Byte reduction compares compact UTF-8 JSON. Token counts are the actual API-reported usage.
+All three live deliveries recorded `Awaiting tailor review`. The two prior CLI entries remain finalized in the shared live registry. The GUI receipt was matched to its finalized entry, and its saved dossier preserved 21 selected preferences, 44 suggested defaults and one delegated decision. The subsequent GUI rejection was recorded at the registry check before Notion preflight, OpenAI transformation or POST. [CLI live evidence](evidence/day3-phase6.md#verified-live-results) · [GUI live evidence](evidence/gui-phase5.md)
+
+The table reports actual live measurements. Byte reduction compares the full and projected compact UTF-8 JSON sizes. The token figures are separate API-reported usage, and no token or cost savings were measured.
 
 ## Validate one export offline
 
@@ -96,9 +137,9 @@ The standalone privacy check displays the full validated export for inspection b
 
 The evidence helper validates the approved request and atomically saves a pending snapshot. It uses a flushed temporary file in the same directory and then replaces the run file. It records cancellation, sanitized destination failures and validated receipt fields. Stored receipt URLs omit query strings and fragments and retain the page path. On a failed write or replacement it reports `EVIDENCE_FAILED` and preserves any previously saved snapshot. Keep run records under ignored `runtime/`.
 
-The live workflow runs both operator checks in an interactive terminal. The default mock simulates approval for its fake POST. A retryable rejection requires a new `RETRY` attestation after any server delay. An unparseable HTTP 429 Retry-After value yields `DESTINATION_UNCERTAIN` in the CLI and evidence and blocks replay in the registry.
+The live workflow runs both operator checks in an interactive terminal. A proposed page can be approved for 10 minutes after preparation. If the review expires, start a fresh run and review the new proposal. The default mock simulates approval for its fake POST. A retryable rejection requires a new `RETRY` attestation after any server delay. An unparseable HTTP 429 Retry-After value yields `DESTINATION_UNCERTAIN` in the CLI and evidence and blocks replay in the registry.
 
-The workflow saves a validated receipt as `destination_outcome=confirmed` with local processing pending. It records overall success only after SQLite commits and the final evidence snapshot is saved. If Ctrl+C interrupts SQLite finalization after POST, it records a sanitized `DESTINATION_UNCERTAIN` failure when storage is available. If that write fails, the previous snapshot stays intact. In both cases the CLI reports failure, prints the run ID and requires manual reconciliation by Design ID and Content Hash. An unfinished reservation blocks replay as uncertain. A committed success blocks replay as a duplicate even if the final evidence write fails.
+The workflow saves a validated receipt as `destination_outcome=confirmed` with local processing pending. It records overall success only after SQLite commits and the final evidence snapshot is saved. The CLI reports the workflow outcome without rewriting its evidence. If Ctrl+C interrupts SQLite finalization after POST, the workflow records a sanitized `DESTINATION_UNCERTAIN` failure when storage is available. If that write fails, the previous snapshot stays intact. In both cases the CLI reports failure, prints the run ID and requires manual reconciliation by Design ID and Content Hash. An unfinished reservation blocks replay as uncertain. A committed success blocks replay as a duplicate even if the final evidence write fails.
 
 **Pending evidence alone cannot prove that no POST occurred.** Its last saved `destination_write_attempted` flag can still be false if a write or interruption prevented the next snapshot. Keep the registry and all saved records intact during reconciliation.
 
@@ -186,6 +227,8 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 - `src/llm_transform.py` handles one Responses call. `tests/test_llm_transform.py` uses both a fake client and the installed SDK with an in-memory HTTP transport.
 - `src/output_validation.py` builds and validates page requests. `src/notion_client.py` handles preflight, creation and receipt validation. Their tests use mock summaries and HTTP responses.
 - `src/registry.py` stores SQLite delivery attempts. `tests/test_registry.py` exercises restart, concurrency and rollback behavior.
+- `src/workflow.py` shares inspection, validated review and delivery. `tests/test_workflow.py` exercises upload validation, approval, cleanup and shared replay protection.
+- `src/provider_config.py` loads server-side settings and constructs the guarded live clients for both interfaces. `tests/test_gui_live.py` exercises Phase 4 using injected providers.
 - `src/integration.py` implements the CLI. `tests/test_integration.py` exercises the modes with isolated configuration and fake HTTP.
 - `.env.example` and `.gitignore` document configuration names and exclusions. `runtime/runs/` holds ignored local run records.
 
@@ -199,4 +242,6 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 | 5 | Clean setup, 5–7 minute demo, submission |
 
 ## Limitations
-Synthetic men's two-/three-piece lounge suits only. Label checks are specific to the pinned English catalog. Full garment applicability belongs to the source app. Operators must still verify that exports are synthetic and free of personal data and review the generated summary. Live verification covers the configured model and destination for these two fixtures. The submission workflow assumes one operator, an intact local registry and a reliable system clock.
+Live processing is limited to synthetic men's two- and three-piece lounge suits. Label checks use the pinned English catalog. The source app owns full garment applicability, and the operator verifies that the export is free of personal data and reviews the advisory summary. Live verification covers three synthetic exports with the configured model and destination.
+
+The GUI runs on localhost for one operator and relies on an intact local registry and a reliable system clock. Concurrent CLI and GUI preparation can consume separate OpenAI requests before SQLite arbitrates the delivery reservation. After an explicit rejection, retry approval uses the CLI's `RETRY` flow. Uncertain deliveries require private reconciliation before any further attempt.

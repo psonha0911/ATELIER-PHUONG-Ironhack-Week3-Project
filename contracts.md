@@ -3,7 +3,7 @@ Day 1 reviewed baseline · 14 December 2026 · integration contract v1 (Notion)
 
 ## Use case and active scope
 Turn exported bespoke suit preferences into a concise professional summary and transfer the validated handover to a Notion commission database for tailor review, without manually retyping the specification.
-Source: existing offline ATELIER PHUONG handover JSON. Destination: one private Notion data source. One direct OpenAI language transformation. Synthetic conventional men's two-piece and three-piece lounge suits with trousers; English; one local operator, CLI, manual download and explicit confirmation before delivery. No manufacturing authorization. No additional destinations, frontend/backend, customer accounts, payments, image/PDF generation, garment rules engine, agents, MCP, RAG, automatic status changes or revision updates.
+Source: existing offline ATELIER PHUONG handover JSON. Destination: one private Notion data source. One direct OpenAI language transformation. Synthetic conventional men's two-piece and three-piece lounge suits with trousers, in English. One local operator manually exports the JSON and explicitly confirms delivery. The CLI remains the standalone Ironhack submission. An optional localhost GUI can use the same Python workflow. No manufacturing authorization, public hosting, additional destinations, customer accounts, payments, image/PDF generation, garment rules engine, agents, MCP, RAG, automatic status changes or revision updates.
 
 ## System flow and trust boundaries
 ```mermaid
@@ -20,7 +20,8 @@ flowchart TD
   E --> G
   G --> H{Operator confirms submission?}
   H -->|No| X[Cancel without write]
-  H -->|Yes| I[Reserve pending in local registry]
+  H -->|Yes| Q[Persist approved request evidence]
+  Q --> I[Reserve pending in local registry]
   I -->|TB3: authenticated POST| J[External Notion API]
   J -->|TB3: response| K[Validate receipt and persist result]
   K --> L[Local sanitized evidence]
@@ -34,10 +35,21 @@ Every failure records sanitized evidence. Mock mode replaces both APIs and uses 
 | TB1: Atelier → Python | Invalid or manipulated file, duplicates, personal information | Strict schema, allowlist, supported scope and duplicate checks; reject unexpected fields. Local files are not implicitly trusted. |
 | TB2: Python ↔ OpenAI | Sensitive information, malformed or invented content | Selected preferences only, no secrets/IDs, strict JSON validation, source-reference membership, advisory summary reviewed against original facts. |
 | TB3: Python ↔ Notion | Wrong destination, credential leakage, rate limits, ambiguous writes | Fixed configured data source, scoped token, validated payload/receipt, explicit confirmation, durable reservation, no blind POST retry. |
+| Local browser ↔ Python (optional GUI) | Untrusted upload, stale approval, replayed action or request from another origin | Bind to loopback, retain browser origin and request-forgery protections, enforce the byte limit before decoding, keep credentials and actions server-side, invalidate stale drafts and consume approvals once. |
 | Local state/evidence | Accidental disclosure or loss of submission history | Ignore runtime directory, sanitized synthetic evidence only, preserve SQLite registry; no automatic clearing. |
 
+### Shared workflow and approval lifecycle
+
+- **Inspect.** Use the same strict validator for paths and uploaded bytes. Check the registry for the selected mode and normalized configured target before preflight or transformation. Mock stays the default and uses isolated registry state. The live registry and evidence paths resolve from the repository root in both interfaces.
+- **Prepare review.** In live mode, record explicit synthetic-data attestation for the inspected run, input digest, mode and normalized destination before any provider call. The upload digest covers the original bytes. The CLI binds the ordered validated snapshot it displays. Claim generation once per run, preflight the destination, then transform and validate the proposal. Hold the same preflighted Notion client for delivery and close the OpenAI transport after transformation.
+- **Deliver.** Present the advisory summary, all original specifications and the destination. Bind explicit approval to the inspected context and the exact validated Notion request bytes. A prepared review expires after 10 minutes using a monotonic timer. Consume approval before delivery I/O and verify the binding again. Save approved request evidence and commit the pending reservation before one POST attempt. Once delivery is claimed, complete local receipt and outcome handling even if the presentation disappears.
+- Changing the upload, mode or configured destination, cancelling, losing the preflighted client, or expiring the review invalidates the draft and its approvals. Start a fresh run and review. Release the Notion transport on expiry, cancellation, failure or completion. A browser refresh or reconnect cannot resume a run or trigger a provider call. The GUI must retain one server-owned workflow instance per active draft and route duplicate events through its action claims. Keep local settings and runtime records out of Git.
+- SQLite is the durable write guard across interfaces and restarts. In-memory claims serialize actions within a run. Two distinct runs can both prepare before either reserves, and only one can reserve for the same design and destination. The existing rejection and reconciliation policy applies in both interfaces.
+- GUI live mode requires `ATELIER_GUI_LIVE=1` in the server process and explicit browser selection. Both interfaces share the same server-side settings loader and client factories. The GUI validates the complete upload before reading destination configuration. Show the full source and normalized target before accepting synthetic-data attestation. Recheck the configured destination at generation and delivery, and invalidate a changed target before any further provider call. Real GUI verification is reserved for the operator in Phase 5.
+- One browser session owns the server draft. A new session can discard it and start fresh with no inherited approval. Refresh, reconnect and duplicate events never initiate generation or delivery. Record a sanitized cancellation on explicit discard, including discard of an expired review. Show a live Notion link only after durable success. If receipt validation confirmed delivery but local finalization did not complete, report both states and require manual reconciliation. The GUI blocks resubmission after explicit rejection. The CLI retains the contracted operator retry flow.
+
 ## 1. Input contract
-Source: ATELIER PHUONG, handover export v1, rules baseline 339c382. Method: local UTF-8 JSON file, one design per file. `contracts/HANDOVER.md` documents the export. The sole runtime catalog is `contracts/atelier-handover-catalog-339c382.json` (catalog schema 1, upstream exporter 4ac6762). Verify the catalog schema, source, handover version and rules revision before using its fields. The Day 1 allowlist is historical only. Files examples/three-piece.json and examples/two-piece.json are the original synthetic browser exports, unchanged.
+Source: ATELIER PHUONG, handover export v1, rules baseline 339c382. Method: a local UTF-8 JSON file or a local browser upload, one design per file. `contracts/HANDOVER.md` documents the export. The sole runtime catalog is `contracts/atelier-handover-catalog-339c382.json` (catalog schema 1, upstream exporter 4ac6762). Verify the catalog schema, source, handover version and rules revision before using its fields. The Day 1 allowlist is historical only. Files examples/three-piece.json and examples/two-piece.json are the original synthetic browser exports, unchanged.
 
 Required root keys (no extra keys):
 - schema_version: strict integer 1 (not string or Boolean).
@@ -58,7 +70,7 @@ Each row requires exactly field_id, section, field_label, status, option_ids, op
 - Resolve vestCount labels by vest ID for selected or suggested vest. A missing vest always invalidates vestCount. For delegated vest, use the catalog's delegated_vest_fallback only to check the exported label. Closure remains undecided. Read neutral_button_rows from the catalog for a populated vestCount. An absent or delegated count has no row count. Keep derived information separate from the original specifications, hash and source evidence.
 - Simple conditional checks for explicit/effective nondelegated parent values: no db row for single breast, no sb for double; no direction for flat pleats. Do not infer hidden choices from a delegated parent. No recreation of full JavaScript rules.
 - Omitted use/style allowed. Other absent rows do not authorize inference. The upstream application remains responsible for full conditional applicability.
-- Reject invalid JSON, duplicate JSON object keys, wrong type, unknown fields/options, missing required data and unsupported scope before any API call. Local file-size limit: 256 KiB. No automatic coercion.
+- Reject invalid JSON, duplicate JSON object keys, wrong type, unknown fields/options, missing required data and unsupported scope before any API call. Limit files and uploads to 256 KiB before decoding. No automatic coercion.
 
 Invalid examples: examples/input_invalid_missing_id.json and examples/input_invalid_type.json (synthetic mutations).
 

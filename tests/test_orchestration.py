@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 from openai import OpenAIError
 
-from src import evidence, integration
+from src import evidence, integration, workflow
 from src.input_validation import load_handover
 from src.notion_client import DestinationError
 from src.output_validation import PayloadError
@@ -38,7 +38,8 @@ def flow(tmp_path, monkeypatch):
 
 def submit(flow):
     source, notion, sdk, reader, display, run = flow
-    return integration._submit(source, run, notion, openai_client=sdk, read=reader, display=display)
+    return integration._submit(source, run, notion.target, notion_factory=lambda _: notion,
+                               openai_factory=lambda _: sdk, read=reader, display=display)
 
 
 def stored(run):
@@ -100,11 +101,11 @@ def test_stops_before_post(flow, monkeypatch, stage):
     elif stage == "api":
         sdk.responses.create.side_effect = OpenAIError("synthetic diagnostic")
     elif stage == "invalid_payload":
-        monkeypatch.setattr(integration, "build_payload", Mock(return_value={}))
+        monkeypatch.setattr(workflow, "build_payload", Mock(return_value={}))
     elif stage == "approval":
         reader.side_effect = ["SYNTHETIC", EOFError()]
     elif stage == "evidence":
-        monkeypatch.setattr(integration, "prepare_delivery", Mock(side_effect=evidence.EvidenceError("EVIDENCE_FAILED")))
+        monkeypatch.setattr(workflow, "prepare_delivery", Mock(side_effect=evidence.EvidenceError("EVIDENCE_FAILED")))
     else:
         monkeypatch.setattr(Registry, "reserve", Mock(side_effect=RegistryError("REGISTRY_FAILED")))
     if stage in ("privacy", "approval"):
@@ -140,7 +141,7 @@ def test_post_failure_blocks_replay(flow, monkeypatch, fault):
             }
         notion.create_page.side_effect = post
         if fault == "evidence":
-            monkeypatch.setattr(integration, "record_outcome", Mock(side_effect=evidence.EvidenceError("EVIDENCE_FAILED")))
+            monkeypatch.setattr(workflow, "record_outcome", Mock(side_effect=evidence.EvidenceError("EVIDENCE_FAILED")))
         else:
             monkeypatch.setattr(Registry, "succeed", Mock(side_effect=RegistryError("REGISTRY_FAILED")))
     submit(flow)

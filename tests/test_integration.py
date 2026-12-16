@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, Mock
 
 import pytest
 
-from src import integration
+from src import integration, provider_config
 from src.output_validation import MOCK_TARGET
 
 
@@ -16,9 +16,9 @@ TARGET = "12345678-1234-4234-8234-123456789abc"
 @pytest.fixture(autouse=True)
 def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(integration, "RUNS", tmp_path / "runs")
-    monkeypatch.setattr(integration, "CONFIG_PATH", tmp_path / "synthetic.txt")
-    monkeypatch.setattr(integration, "getenv", Mock(side_effect=AssertionError("Unexpected config")))
-    monkeypatch.setattr(integration, "Session", Mock(side_effect=AssertionError("Unexpected HTTP")))
+    monkeypatch.setattr(provider_config, "CONFIG_PATH", tmp_path / "synthetic.txt")
+    monkeypatch.setattr(provider_config, "getenv", Mock(side_effect=AssertionError("Unexpected config")))
+    monkeypatch.setattr(provider_config, "Session", Mock(side_effect=AssertionError("Unexpected HTTP")))
 
 
 def record() -> dict:
@@ -155,7 +155,7 @@ def test_mock_rejects_mismatched_fixture_receipt(tmp_path: Path, monkeypatch: py
 ])
 def test_preflight_requires_notion_config(config: dict, code: str, monkeypatch: pytest.MonkeyPatch,
                                         capsys: pytest.CaptureFixture) -> None:
-    monkeypatch.setattr(integration, "getenv", config.get)
+    monkeypatch.setattr(provider_config, "getenv", config.get)
     assert integration.main(["--check-destination"]) == 1
     error = capsys.readouterr().err
     assert code in error
@@ -165,13 +165,13 @@ def test_preflight_requires_notion_config(config: dict, code: str, monkeypatch: 
 @pytest.mark.parametrize("status", [200, 401])
 def test_read_only_preflight(status: int, monkeypatch: pytest.MonkeyPatch,
                              capsys: pytest.CaptureFixture) -> None:
-    integration.CONFIG_PATH.write_text(
+    provider_config.CONFIG_PATH.write_text(
         f"NOTION_TOKEN=private-value\nNOTION_DATA_SOURCE_ID={TARGET}\n", encoding="utf-8"
     )
     lookup = Mock(return_value=None)
-    monkeypatch.setattr(integration, "getenv", lookup)
+    monkeypatch.setattr(provider_config, "getenv", lookup)
     session = MagicMock()
-    monkeypatch.setattr(integration, "Session", Mock(return_value=session))
+    monkeypatch.setattr(provider_config, "Session", Mock(return_value=session))
     http = session.__enter__.return_value
     reply = http.get.return_value
     reply.status_code = status
