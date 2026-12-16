@@ -5,6 +5,7 @@ import json
 import re
 import sys
 from collections.abc import Callable
+from contextlib import ExitStack
 from dataclasses import asdict
 from io import StringIO
 from os import getenv
@@ -12,7 +13,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 from dotenv import dotenv_values
-from openai import OpenAI
+from openai import DefaultHttpxClient, OpenAI
 from requests import Session
 
 from src.confirmation import confirm_privacy, review_delivery
@@ -51,23 +52,25 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     modes.add_argument("--validate-only", dest="mode", action="store_const", const="validate-only")
     modes.add_argument("--check-destination", dest="mode", action="store_const", const="check-destination",
                        help="Read-only Notion preflight without a source file")
-    modes.add_argument("--live", dest="mode", action="store_const", const="live", help="Disabled")
+    modes.add_argument("--live", dest="mode", action="store_const", const="live",
+                       help="Submit a synthetic export after interactive review")
     parser.set_defaults(mode="mock")
     args = parser.parse_args(argv)
     if args.mode == "check-destination" and args.source is not None:
         raise CliError("CLI_ARGUMENTS")
-    if args.mode in ("validate-only", "mock") and args.source is None:
+    if args.mode != "check-destination" and args.source is None:
         raise CliError("CLI_ARGUMENTS")
     return args
 
 
-def _notion_config() -> tuple[str, str]:
-    keys = ("NOTION_TOKEN", "NOTION_DATA_SOURCE_ID")
+def _settings(*keys: str) -> dict[str, str]:
+    """Read only requested settings, with nonempty process values taking precedence."""
     values = {key: getenv(key) for key in keys}
     if not all(values.values()):
         try:
             with CONFIG_PATH.open(encoding="utf-8-sig") as stream:
-                setting = re.compile(r"^\s*(?:export\s+)?NOTION_(TOKEN|DATA_SOURCE_ID)\s*=")
+                names = "|".join(re.escape(key) for key in keys)
+                setting = re.compile(rf"^\s*(?:export\s+)?(?:{names})\s*=")
                 lines = (line for line in stream if setting.match(line))
                 local = dotenv_values(stream=StringIO("".join(lines)), interpolate=False)
         except FileNotFoundError:
@@ -75,7 +78,12 @@ def _notion_config() -> tuple[str, str]:
         except (OSError, UnicodeError):
             raise CliError("CONFIG_INVALID") from None
         values = {key: values[key] or local.get(key) for key in keys}
-    token, target = ((values[key] or "").strip() for key in keys)
+    return {key: (values[key] or "").strip() for key in keys}
+
+
+def _notion_config() -> tuple[str, str]:
+    settings = _settings("NOTION_TOKEN", "NOTION_DATA_SOURCE_ID")
+    token, target = settings["NOTION_TOKEN"], settings["NOTION_DATA_SOURCE_ID"]
     if not token or not target:
         raise CliError("CONFIG_MISSING")
     try:
@@ -85,6 +93,26 @@ def _notion_config() -> tuple[str, str]:
     if target == MOCK_TARGET or not token.isascii() or not token.isprintable():
         raise CliError("CONFIG_INVALID")
     return token, target
+
+
+def _openai_client(stack: ExitStack) -> OpenAI:
+    config = _settings("OPENAI_API_KEY", "OPENAI_MODEL")
+    key = config["OPENAI_API_KEY"]
+    if not key:
+        raise CliError("CONFIG_MISSING")
+    if (not key.isascii() or not key.isprintable()
+            or (config["OPENAI_MODEL"] or DEFAULT_MODEL) != DEFAULT_MODEL
+            or getenv("OPENAI_CUSTOM_HEADERS")):
+        raise CliError("CONFIG_INVALID")
+    http = stack.enter_context(DefaultHttpxClient(trust_env=False, follow_redirects=False))
+    return OpenAI(api_key=key, base_url="https://api.openai.com/v1", http_client=http,
+                  timeout=30, max_retries=0)
+
+
+def _read_operator(prompt: str) -> str:
+    if not sys.stdin.isatty():
+        raise EOFError
+    return input(prompt)
 
 
 def _mock_summary(source: Handover, original: bool) -> dict:
@@ -172,6 +200,7 @@ def _deliver(path: Path, run: dict, notion: NotionClient, registry: Registry, at
 
 def _submit(source: Handover, run: dict, notion: NotionClient, *,
             openai_client: OpenAI | None = None, model: str = DEFAULT_MODEL,
+            openai_factory: Callable[[], OpenAI] | None = None,
             mock_summary: Callable[[Handover], dict] | None = None,
             read: Callable[[str], str] = input, display: Callable[[str], None] = print,
             retry_read: Callable[[str], str] | None = None) -> None:
@@ -199,7 +228,12 @@ def _submit(source: Handover, run: dict, notion: NotionClient, *,
     metrics = None
     if mode == "mock" and mock_summary is not None:
         result = mock_summary(source)
-    elif mode == "live" and openai_client is not None:
+    elif mode == "live" and (openai_client is not None or openai_factory is not None):
+        if openai_client is None and openai_factory is not None:
+            run["stage"] = "configuration"
+            openai_client = openai_factory()
+            run["stage"] = "transformation"
+        assert openai_client is not None
         try:
             result, metrics = transform(source, openai_client, model=model)
         except TransformError as exc:
@@ -255,8 +289,6 @@ def _run_mock(source: Handover, run: dict) -> None:
 
 
 def _execute(args: argparse.Namespace, run: dict) -> bool:
-    if args.mode == "live":
-        raise CliError("LIVE_DISABLED")
     if args.mode == "check-destination":
         run["stage"] = "configuration"
         token, target = _notion_config()
@@ -267,6 +299,14 @@ def _execute(args: argparse.Namespace, run: dict) -> bool:
 
     run["stage"] = "input"
     source = load_handover(args.source)
+    if args.mode == "live":
+        run["stage"] = "configuration"
+        token, target = _notion_config()
+        with ExitStack() as stack:
+            http = stack.enter_context(Session())
+            notion = NotionClient(http, target, token=token, allow_live_write=True)
+            _submit(source, run, notion, openai_factory=lambda: _openai_client(stack), read=_read_operator)
+        return True
     if args.mode == "mock":
         _run_mock(source, run)
         return True
@@ -288,12 +328,16 @@ def _report(run: dict, *, saved: bool = False) -> int:
         line += " destination=confirmed"
     if "source" in run:
         line += f" rows={len(run['source']['specifications'])}"
+    if run["mode"] == "live":
+        line += f" run_id={run['run_id']}"
     if run["error_code"]:
         line += f" error={run['error_code']}"
         if run.get("http_status"):
             line += f" HTTP={run['http_status']}"
         print(line, file=sys.stderr)
-        if run["destination_write_attempted"] and run["error_code"] in (UNCERTAIN, "EVIDENCE_FAILED"):
+        if run["error_code"] == UNCERTAIN or (
+            run["destination_write_attempted"] and run["error_code"] == "EVIDENCE_FAILED"
+        ):
             print("Manual reconciliation required. Check the destination by Design ID and Content Hash "
                   "before any further attempt.", file=sys.stderr)
         return 2 if run["error_code"] == "CLI_ARGUMENTS" else 1

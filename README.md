@@ -4,7 +4,9 @@ Ironhack AI Consulting & Integration Bootcamp · Project 1
 ## Problem and solution
 Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
 
-**Day 3 Phase 5 complete for offline verification.** After the review fixes, 205 focused tests and all 367 offline tests passed. Live execution is blocked pending review. See the [Phase 5 evidence](evidence/day3-phase5.md).
+**Day 3 Phase 6 ready for operator verification.** The explicit live CLI passed 190 focused tests with injected transports and all 385 offline tests. The two real submissions are pending. See the [Phase 6 evidence](evidence/day3-phase6.md).
+
+**Day 3 Phase 5 complete for offline verification.** After the review fixes, 205 focused tests and all 367 offline tests passed. See the [Phase 5 evidence](evidence/day3-phase5.md).
 
 **Day 3 Phase 4 complete.** After the receipt URL sanitation fix, 134 focused tests and all 342 offline tests passed. See the [Phase 4 evidence](evidence/day3-phase4.md).
 
@@ -19,7 +21,7 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 - [x] Complete the offline three-piece mock delivery with all 78 rows.
 - [x] Run the Notion client's live read-only preflight with `outcome=success` and exit code 0.
 
-The shared submission workflow uses the registry and supports the OpenAI wrapper through an injected client. The CLI currently exposes offline delivery and the separate operator-run Notion preflight. See the [integration contract](contracts.md).
+The CLI defaults to offline mock delivery. The operator can explicitly request a reviewed live submission or a separate read-only Notion check. See the [integration contract](contracts.md).
 
 ## Setup and offline tests
 Target Python 3.11+. The clean `atelier_week3` Conda environment was created from [requirements.txt](requirements.txt) with Python 3.14.6. Verification on 16 December 2026 passed `pip check` and all 322 offline tests in 2.67s. From the repository root in a Conda-enabled shell, run:
@@ -55,7 +57,7 @@ Use `parse_summary_json(text, handover)` for raw JSON or `validate_summary(resul
 
 ## OpenAI transformation (offline tests)
 
-`src/llm_transform.py` exposes `transform(source, client, *, model=DEFAULT_MODEL)` for a validated handover and a dedicated, injected synchronous OpenAI client. The CLI still runs offline mocks or a separate operator-run Notion preflight. Live submission remains disabled.
+`src/llm_transform.py` exposes `transform(source, client, *, model=DEFAULT_MODEL)` for a validated handover and a dedicated, injected synchronous OpenAI client. Live execution constructs this client after successful Notion preflight.
 
 The wrapper reads `contracts/llm-prompt.txt` unchanged and sends the compact selected preferences as input. It requests the strict two-field schema generated from `Summary`, then independently validates the returned JSON. Each eligible invocation makes one Responses request with a 32 KiB input data limit, a 600-token output cap, a 30-second SDK timeout and zero retries. It omits temperature pending model-specific support verification. Failures stop the transformation without a fallback or repair call.
 
@@ -75,14 +77,14 @@ python -m pytest -p no:cacheprovider -q tests/test_output_validation.py tests/te
 
 1. `build_payload()` uses a validated handover, a mock summary with selected field references and a destination UUID. It keeps all original rows in their decision groups. The canonical SHA-256 hash excludes the design ID and summary.
 2. `NotionClient.preflight()` checks the data source ID, exact four-property schema and review status option via GET. It permits one transient retry with jitter and honors numeric Retry-After delays up to 10 seconds. Authentication and schema failures stop immediately.
-3. **Live page creation is blocked in the client.** A successful read-only preflight and both caller flags cannot enable a live POST. Mock creation still requires both flags and compares the reviewed payload against the source and summary before sending the validated UTF-8 bytes once to the fake transport. Requests use API version `2026-12-01`, 5/30-second connect/read timeouts and disabled redirects.
+3. Live page creation requires explicit write opt-in and a successful preflight on the same client. Both live and mock creation require confirmation and reservation and revalidate the payload immediately before one POST attempt. Requests use API version `2026-12-01`, 5/30-second connect/read timeouts and disabled redirects.
 4. Only a matching HTTP 200 page receipt counts as success. Explicit rejection raises `DESTINATION_FAILED` with the HTTP status and any numeric 429 delay. Timeouts, conflicts, 5xx responses and invalid receipts raise `DESTINATION_UNCERTAIN`. Never automatically retry a write. Reconcile an uncertain outcome by Design ID before taking further action.
 
 The submission workflow runs preflight before transformation. It saves approved request evidence and reserves the submission before delivery. Receipt URLs with malformed percent escapes or invalid Unicode produce `DESTINATION_UNCERTAIN`. Standalone Markdown separators are escaped as literal text while ordinary hyphenated words remain unchanged.
 
 ## Persistent duplicate protection
 
-`Registry(directory, mode, target)` takes a private storage directory, execution mode and Notion data source UUID. Mock delivery uses `runtime/registry-mock.sqlite3`. The injected live workflow uses a separate `registry-live.sqlite3` in its configured storage directory. Keep both local and intact. Tests use temporary directories with synthetic data.
+`Registry(directory, mode, target)` takes a private storage directory, execution mode and Notion data source UUID. Mock delivery uses `runtime/registry-mock.sqlite3` and live delivery uses `runtime/registry-live.sqlite3`. Keep both local and intact. Tests use temporary directories with synthetic data.
 
 - Call `check(source)` before preflight or generation. It checks the canonical content hash for the mode, destination and design UUID. A successful match raises `DUPLICATE`. Changed content requires `REVISION_REQUIRES_REVIEW`.
 - After operator review and evidence preparation, `reserve(source)` checks again under a SQLite write lock. Only a committed pending reservation returns an attempt ID. A registry error must stop delivery.
@@ -97,7 +99,7 @@ The standalone privacy check displays the full validated export for inspection b
 
 The evidence helper validates the approved request and atomically saves a pending snapshot. It uses a flushed temporary file in the same directory and then replaces the run file. It records cancellation, sanitized destination failures and validated receipt fields. Stored receipt URLs omit query strings and fragments and retain the page path. On a failed write or replacement it reports `EVIDENCE_FAILED` and preserves any previously saved snapshot. Keep run records under ignored `runtime/`.
 
-The injected live workflow runs both operator checks. The default mock simulates approval for its fake POST. A retryable rejection requires a new `RETRY` attestation after any server delay. An unparseable HTTP 429 Retry-After value yields `DESTINATION_UNCERTAIN` in the CLI and evidence and blocks replay in the registry.
+The live workflow runs both operator checks in an interactive terminal. The default mock simulates approval for its fake POST. A retryable rejection requires a new `RETRY` attestation after any server delay. An unparseable HTTP 429 Retry-After value yields `DESTINATION_UNCERTAIN` in the CLI and evidence and blocks replay in the registry.
 
 The workflow saves a validated receipt as `destination_outcome=confirmed` with local processing pending. It records overall success only after SQLite commits and the final evidence snapshot is saved. If local persistence fails after POST, the CLI reports failure and requires manual reconciliation by Design ID and Content Hash. An unfinished reservation blocks replay as uncertain. A committed success blocks replay as a duplicate even if the final evidence write fails.
 
@@ -109,9 +111,46 @@ python -m src.integration examples/three-piece.json
 python -m src.integration examples/two-piece.json --mock
 ```
 
-Mock is the default. Both offline modes skip configuration and network access. The mock uses an in-memory Notion transport, the illustrative summary and receipt for the original three-piece export, and a deterministic summary of the required selections for other valid exports. A mock success creates no real page. `--live` exits with `LIVE_DISABLED` before configuration or network access.
+Mock is the default. Both offline modes skip configuration and network access. The mock uses an in-memory Notion transport, the illustrative summary and receipt for the original three-piece export, and a deterministic summary of the required selections for other valid exports. A mock success creates no real page.
 
 Modes are mutually exclusive. Exit codes are 0 for success, 1 for failure or cancellation and 2 for invalid arguments. Each run saves a local record under `runtime/runs/` when storage is available. Successful mocks include the original rows and hash, selected data, mock result, payload and receipt. A write attempt in mock mode means a call to the fake transport. Running the same export again returns `DUPLICATE` before preflight or summary generation. Use the other supplied export for a second distinct delivery.
+
+## Controlled live verification
+
+Use an interactive PowerShell terminal from the repository root. Set `NOTION_TOKEN`, `NOTION_DATA_SOURCE_ID`, and `OPENAI_API_KEY` privately in the process environment or the local configuration file described below. Keep `OPENAI_MODEL=gpt-6-luna` or leave that setting unset. The live wrapper uses the direct OpenAI endpoint and rejects SDK custom headers.
+
+Run the technical acceptance first.
+
+```powershell
+conda activate atelier_week3
+python -m src.integration examples/three-piece.json --live
+$LASTEXITCODE
+```
+
+Inspect the full export and type `SYNTHETIC` only if it is synthetic and safe to share with both providers. Review the advisory summary against every original row, including suggestions and delegated items, then type `DELIVER` only if the page and destination are correct. On success, expect exit code 0 and `mode=live stage=complete outcome=success destination=confirmed rows=78 run_id=<uuid>`.
+
+After confirming the first page privately, run the tutor demonstration with the other export from the same repository and against the same target.
+
+```powershell
+python -m src.integration examples/two-piece.json --live
+$LASTEXITCODE
+```
+
+Use the same two confirmations. Expect exit code 0 and the same success fields with `rows=66` and a new run ID. The three-piece and two-piece design IDs are distinct. Keep `runtime/registry-live.sqlite3` intact between runs. Repeating a successful export against the same target yields `DUPLICATE` before either provider is called.
+
+After each run, inspect only its local record. Paste the printed run ID at the prompt.
+
+```powershell
+$runId = [guid](Read-Host 'Run ID from the CLI')
+$record = Get-Content -LiteralPath "runtime/runs/$runId.json" -Raw | ConvertFrom-Json
+$record | Select-Object mode, stage, outcome, destination_outcome, error_code, destination_write_attempted, model, elapsed_seconds
+$record.usage
+$record.source.specifications.Count
+```
+
+For each success, confirm `outcome=success`, `destination_outcome=confirmed`, and the expected row count. The `usage` object shows API-reported token counts when available. Open the receipt URL from the record privately. Compare the summary, all original rows, Design ID, Content Hash, and `Awaiting tailor review` status. Keep private page links, workspace identifiers, full records and credentials out of the tutor recording and public evidence. Use the sanitized CLI result for the recording.
+
+If privacy or delivery approval is declined, expect `OPERATOR_CANCELLED` and exit code 1. If configuration, validation, preflight or transformation fails before POST, inspect the reported stage and error and resolve the issue before another attempt. For `DESTINATION_UNCERTAIN` or any persistence failure after POST, stop and reconcile the destination manually by Design ID and Content Hash. Keep the registry and evidence intact. For an explicit rejection, review the error, wait any recorded Retry-After delay, and verify that no page exists before using the `RETRY` prompt on a new run. POST is never retried automatically.
 
 ## Manual read-only Notion verification
 

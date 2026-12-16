@@ -37,10 +37,9 @@ def test_bad_arguments(args: list[str], capsys: pytest.CaptureFixture) -> None:
     assert "CLI_ARGUMENTS" in error and "private-argument" not in error
 
 
-@pytest.mark.parametrize("args", [["--live"], [THREE, "--live"]])
-def test_live_blocked(args: list[str], capsys: pytest.CaptureFixture) -> None:
-    assert integration.main(args) != 0
-    assert "LIVE_DISABLED" in capsys.readouterr().err
+def test_live_requires_source(capsys: pytest.CaptureFixture) -> None:
+    assert integration.main(["--live"]) == 2
+    assert "CLI_ARGUMENTS" in capsys.readouterr().err
     assert record()["destination_write_attempted"] is False
 
 

@@ -84,6 +84,19 @@ def test_live_write_blocked_even_after_preflight(http: Mock, page: dict) -> None
     http.post.assert_not_called()
 
 
+def test_live_write_opt_in_still_requires_successful_preflight(http: Mock, page: dict) -> None:
+    target = "12345678-1234-4234-8234-123456789abc"
+    client = NotionClient(http, target, token="synthetic", allow_live_write=True)
+    with pytest.raises(PayloadError, match="successful preflight"):
+        client.create_page(**page)
+    http.get.return_value = response(403)
+    with pytest.raises(DestinationError):
+        client.preflight()
+    with pytest.raises(PayloadError, match="successful preflight"):
+        client.create_page(**page)
+    http.post.assert_not_called()
+
+
 def test_preflight_read_only(http: Mock) -> None:
     target = "12345678-1234-4234-8234-123456789abc"
     http.get.return_value = response(200, schema() | {"id": target.upper()})

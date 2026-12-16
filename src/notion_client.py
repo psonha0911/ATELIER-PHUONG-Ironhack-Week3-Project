@@ -120,9 +120,11 @@ class NotionClient:
     """Use a dedicated requests session for live calls or a fake transport for mocks."""
 
     def __init__(self, http: requests.Session, target: str, *, token: str | None = None,
-                 sleep: Callable[[float], None] = time.sleep) -> None:
+                 allow_live_write: bool = False, sleep: Callable[[float], None] = time.sleep) -> None:
         self.target = normalize_uuid(target)
         self._live = token is not None
+        self._allow_live_write = allow_live_write is True
+        self._preflight_ok = False
         self._http = http
         self._sleep = sleep
         self._headers = {"Notion-Version": "2026-12-01", "Content-Type": "application/json"}
@@ -150,6 +152,7 @@ class NotionClient:
 
     def preflight(self) -> None:
         """Verify destination schema, with one bounded retry for transient reads."""
+        self._preflight_ok = False
         url = f"{BASE_URL}/data_sources/{self.target}"
         for attempt in range(2):
             reply = self._read_schema(url)
@@ -159,6 +162,7 @@ class NotionClient:
                     _check_schema(reply.json(), self.target)
                 except (KeyError, TypeError, ValueError, RecursionError):
                     raise DestinationError(FAILED, "Invalid data source schema", status) from None
+                self._preflight_ok = True
                 return
             if status is not None and status != 429 and not 500 <= status < 600:
                 raise DestinationError(FAILED, "Preflight rejected", status)
@@ -170,9 +174,9 @@ class NotionClient:
 
     def create_page(self, payload: dict, source: Handover, result: object, *,
                     confirmed: bool, reserved: bool) -> dict[str, str]:
-        """Submit only to the mock transport until durable safeguards are integrated."""
-        if self._live:
-            raise PayloadError("Live page creation is disabled pending confirmation and durable reservation")
+        """Create one page when the caller provides approval and a reservation."""
+        if self._live and (not self._allow_live_write or not self._preflight_ok):
+            raise PayloadError("Live page creation is disabled without write opt-in and successful preflight")
         if confirmed is not True or reserved is not True:
             raise PayloadError("Confirmation and reservation required")
         body = validate_payload(payload, source, result, self.target)
