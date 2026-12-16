@@ -10,6 +10,8 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 
 **GUI Phase 5 live acceptance complete.** The operator delivered a fresh synthetic summer two-piece handover through the localhost GUI. The saved receipt matched the finalized SQLite entry, all 66 specifications were preserved, and re-uploading the same export returned `DUPLICATE` before provider calls. The GUI defaults to offline mock. The base requirements still reproduce the standalone Ironhack CLI. [GUI live acceptance evidence](evidence/gui-phase5.md)
 
+**Tailor-facing dossier refinement.** New dossiers open with a selected-only consultation overview and the advisory summary, followed by counted decision groups and tailoring-section tables. Compact field names such as **Button type** and **Waistband fastening** keep the primary view readable. Collapsible technical records retain every original row, in export order, with field and option identifiers. The CLI shows the exact proposed Markdown, and the GUI renders that same proposal with its original records and raw Markdown available before approval. The final offline suite passed all 490 tests. The three historical live deliveries used the earlier presentation. [Refinement evidence](evidence/dossier-refinement.md)
+
 ## Quick start
 
 From the repository root in a Conda-enabled shell, create the environment and run the synthetic mock. The mock requires no credentials or provider calls. If the environment already exists, skip creation and installation.
@@ -239,7 +241,7 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 | 2 | Complete — input validation and rejection, mock delivery and operator-verified Notion read access and schema |
 | 3 | Complete — validated summaries, persistent duplicate protection, and two confirmed live deliveries |
 | 4 | Failure and replay tests, token and latency review, refactoring |
-| 5 | Clean setup, 5–7 minute demo, submission |
+| 5 | Clean setup, short presentation and live demonstration, submission |
 
 ## Limitations
 Live processing is limited to synthetic men's two- and three-piece lounge suits. Label checks use the pinned English catalog. The source app owns full garment applicability, and the operator verifies that the export is free of personal data and reviews the advisory summary. Live verification covers three synthetic exports with the configured model and destination.

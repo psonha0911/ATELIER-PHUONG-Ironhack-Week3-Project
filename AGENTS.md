@@ -15,6 +15,7 @@ Read the full contract once, then only relevant sections. Do not repeat requirem
 - `src/input_validation.py`: strictly validate JSON from a path or uploaded bytes and project selected rows.
 - `src/llm_transform.py`: one OpenAI wrapper and prompt; record usage.
 - `src/output_validation.py`: validate LLM result, build/validate Notion payload.
+- `src/dossier.py`: deterministic tailor-facing Markdown and lossless technical appendix. Keep source validation and option mappings in the pinned catalog. Display labels may use catalog field IDs and fall back to the original label.
 - `src/notion_client.py`: preflight, create and validate receipt.
 - `src/registry.py`: persistent duplicate state (SQLite). `src/workflow.py`: inspect, prepare review and deliver. `src/integration.py`: CLI configuration, terminal confirmations and reporting.
 - `src/provider_config.py`: shared server-side settings and client factories. `src/gui_controller.py`: server-owned draft and action claims. `src/gui.py`: Streamlit presentation. Install the optional GUI from `requirements-gui.txt`.
