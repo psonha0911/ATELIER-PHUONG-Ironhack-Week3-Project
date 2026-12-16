@@ -4,6 +4,8 @@ Ironhack AI Consulting & Integration Bootcamp · Project 1
 ## Problem and solution
 Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
 
+**Day 3 Phase 4 complete.** After the receipt URL sanitation fix, 134 focused tests and all 342 offline tests passed. See the [Phase 4 evidence](evidence/day3-phase4.md).
+
 **Day 3 Phase 3 complete.** The Notion client and SQLite registry passed 131 focused tests, including the Retry-After correction. The full offline suite passed 322 tests. The CLI does not use the registry yet. See the [Phase 3 evidence](evidence/day3-phase3.md).
 
 **Day 3 Phase 2 complete.** The [Responses wrapper](evidence/day3-phase2.md) passed 33 focused offline tests and the full suite passed 263 tests. It reuses the [Phase 1 validation checks](evidence/day3-phase1.md). The intended `OPENAI_MODEL` default has been `gpt-6-luna` since Day 1. Account access and strict Responses output support remain unverified.
@@ -86,6 +88,14 @@ Remaining Day 3 work must run preflight before the future LLM call, collect oper
 - Only an explicit rejection can be retried. The caller must pass a `RetryApproval` for that failed attempt to both checks after reviewing the rejection, verifying no page exists and approving the retry. A missing HTTP 429 Retry-After header imposes no delay. Numeric seconds, including zero and values with leading zeros, are recorded and the deadline survives restart. A supplied value the client cannot safely parse blocks replay and requires manual reconciliation. The registry retains previous attempts and never automatically resubmits.
 
 Run `python -B -m pytest -p no:cacheprovider -q tests/test_registry.py` from the repository root. Protection assumes one operator, a reliable system clock and the same intact local database. It cannot recover lost state or independently verify an operator’s answers.
+
+## Operator confirmation and local evidence
+
+The standalone privacy check displays the full validated export for inspection before any provider call. The operator types `SYNTHETIC` to attest that the export, including option labels, is synthetic and safe to share with OpenAI and Notion. The delivery review displays the validated page with the advisory summary and all original rows, then requires `DELIVER` for the displayed destination. Other responses, end of input and Ctrl+C cancel the respective confirmation.
+
+The evidence helper validates the approved request and atomically saves a pending snapshot. It uses a flushed temporary file in the same directory and then replaces the run file. It records cancellation, sanitized destination failures and validated receipt fields. Stored receipt URLs omit query strings and fragments and retain the page path. On a failed write or replacement it reports `EVIDENCE_FAILED` and preserves any previously saved snapshot. Keep run records under ignored `runtime/`.
+
+The existing offline CLI uses the atomic writer for its final run record. Sequencing the confirmations, pending evidence and SQLite reservation around delivery is Phase 5 work. Live delivery remains disabled.
 
 ## Offline mock delivery
 

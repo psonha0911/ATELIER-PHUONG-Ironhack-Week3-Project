@@ -4,16 +4,15 @@ import argparse
 import json
 import re
 import sys
-from datetime import UTC, datetime
 from io import StringIO
 from os import getenv
 from pathlib import Path
 from unittest.mock import Mock
-from uuid import uuid4
 
 from dotenv import dotenv_values
 from requests import Session
 
+from src.evidence import EvidenceError, new_run, prepare
 from src.input_validation import Handover, InputError, load_handover, selected_preferences
 from src.notion_client import DestinationError, NotionClient, PROPERTY_TYPES, STATUS
 from src.output_validation import (
@@ -150,10 +149,9 @@ def _execute(args: argparse.Namespace, run: dict) -> None:
 
 def _report(run: dict) -> int:
     try:
-        RUNS.mkdir(parents=True, exist_ok=True)
         path = RUNS / f"{run['run_id']}.json"
-        path.write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
-    except OSError:
+        prepare(path, run)
+    except EvidenceError:
         print("stage=evidence error=EVIDENCE_FAILED", file=sys.stderr)
         return 1
 
@@ -171,11 +169,7 @@ def _report(run: dict) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    run = {
-        "run_id": str(uuid4()), "timestamp": datetime.now(UTC).isoformat(),
-        "mode": "unknown", "stage": "arguments", "outcome": "failed",
-        "error_code": None, "destination_write_attempted": False,
-    }
+    run = new_run("unknown")
     try:
         args = _arguments(argv)
         run["mode"] = args.mode
