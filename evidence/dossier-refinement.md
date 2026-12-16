@@ -31,8 +31,22 @@ The two 84-row cases include a 1,200-code-point supplementary Unicode summary to
 
 After the pre-commit corrections to **Button type** and **Waistband fastening**, the focused dossier, output validation, Notion client, GUI and evidence tests passed **169 tests in 4.47 seconds**. The full offline suite passed **490 tests in 10.20 seconds** in `atelier_week3`. Both runs used isolated pytest temporary directories. The illustrative request changed only at those two labels, with identical properties, original records and traceability. The table above reflects the corrected request sizes. `pip check` and `git diff --check` passed.
 
-## Limitations and operator live check
+## Live acceptance
 
-The three historical live deliveries used the earlier dossier. Live Notion rendering of the revised tables and collapsible appendices remains an operator check. The supported intake remains synthetic men's lounge suits. The renderer takes the tailoring label from the validated record and a renderer-only women's example exercises that behavior. Women's exports remain outside the pinned catalog and input contract. Deployment remains single-operator on localhost.
+The operator used a fresh synthetic black double-breasted evening suit for the fourth successful live delivery and the first with the refined layout. The three historical deliveries used the original layout. Their evidence and finalized SQLite entries were rechecked and remain intact. [Historical CLI evidence](day3-phase6.md#verified-live-results) · [Historical GUI evidence](gui-phase5.md)
 
-After the pre-commit safety review, follow the guarded live launch instructions in the [README](../README.md). Use a fresh synthetic two- or three-piece export with an unused design ID. Select Live, attest to synthetic data, review the advisory summary and the exact proposed dossier, then approve delivery separately. Follow the validated receipt privately. Check the property values and **Awaiting tailor review** status, the selected-only overview, decision counts, native tables, both toggles, all original rows in order and the manufacturing disclaimer. Compare the receipt and finalized outcome through the existing private reconciliation procedure if any step is uncertain. Keep destination identifiers and receipts private, and leave historical pages and registry entries intact.
+**Operator acceptance.** The operator reported all 12 checks passed, from validation and duplicate eligibility through synthetic-data confirmation, advisory summary review, separate delivery approval, delivery and duplicate re-upload. The operator approved the GUI and the rendered Notion dossier, including the native presentation, technical appendix, **Button type** and **Waistband fastening**.
+
+**Read-only verification.** The persisted record showed completed delivery, a confirmed destination outcome and a validated receipt at **Awaiting tailor review**. The receipt matched the finalized SQLite entry. Decoding the saved request’s appendix recovered all 63 original specifications in order, with 21 selected preferences, 41 suggested defaults and one delegated decision. After the operator's reported re-upload, the saved record showed `DUPLICATE` at the registry stage, before Notion preflight or OpenAI transformation. It contained no provider results or POST attempt. The rejection record intentionally omits the design identity. SQLite held one delivery attempt for the refined design.
+
+| Returned model | Input / output / total tokens | OpenAI request latency | Compact JSON original → projected | JSON byte reduction |
+|---|---:|---:|---:|---:|
+| `gpt-6-luna` | 622 / 299 / 921 | 3.97 s | 9,642 → 1,919 bytes | 80.10% |
+
+Usage and timing matched the persisted live evidence. The byte reduction was recomputed from compact UTF-8 input and projection. It measures data size separately from API-reported tokens, and no token or cost savings were measured.
+
+**Offline verification.** The complete suite passed **490 tests in 8.79 seconds** in `atelier_week3` using `python -B -m pytest -p no:cacheprovider -q` with an isolated `--basetemp`. `pip check` and `git diff --check` passed.
+
+## Remaining limitations
+
+Live acceptance of the refined layout covers one synthetic export. Intake remains limited to synthetic men's lounge suits from the pinned English catalog, and the GUI runs on localhost for one operator. Concurrent CLI and GUI preparation can make separate OpenAI requests before SQLite arbitrates delivery. Only the CLI permits deliberate retry approval after an explicit rejection. Uncertain outcomes require private reconciliation with the registry and evidence intact. [Operator live runbook](../README.md#gui-live-verification--operator-only-phase-5)
