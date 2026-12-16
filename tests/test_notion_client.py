@@ -247,9 +247,9 @@ def test_invalid_write_never_sent(client: NotionClient, http: Mock, page: dict, 
     elif fault == "oversize":
         payload["markdown"] = "é" * 65537
     elif fault == "trace":
-        payload["markdown"] = payload["markdown"].split("## Traceability")[0]
+        payload["markdown"] = payload["markdown"].split('<toggle heading="h2">\nTechnical traceability')[0]
     elif fault == "row":
-        payload["markdown"] = payload["markdown"].replace("(canvas)", "")
+        payload["markdown"] = payload["markdown"].replace('"field_id":"canvas",', "", 1)
     elif fault == "reference":
         page["result"]["source_field_ids"].append("canvas")
     with pytest.raises(PayloadError):

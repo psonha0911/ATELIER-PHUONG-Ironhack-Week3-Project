@@ -10,6 +10,8 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 
 **GUI Phase 5 live acceptance complete.** The operator delivered a fresh synthetic summer two-piece handover through the localhost GUI. The saved receipt matched the finalized SQLite entry, all 66 specifications were preserved, and re-uploading the same export returned `DUPLICATE` before provider calls. The GUI defaults to offline mock. The base requirements still reproduce the standalone Ironhack CLI. [GUI live acceptance evidence](evidence/gui-phase5.md)
 
+**Refined dossier accepted live.** The operator approved the GUI and the revised Notion presentation after delivering a synthetic black double-breasted evening suit with all 63 specifications intact. The refined dossier opens with a selected-only consultation overview and the advisory summary, followed by counted decision groups, tailoring-section tables and collapsible original records. The CLI shows the exact proposed Markdown, and the GUI renders the same proposal before approval. [Refinement evidence](evidence/dossier-refinement.md)
+
 ## Quick start
 
 From the repository root in a Conda-enabled shell, create the environment and run the synthetic mock. The mock requires no credentials or provider calls. If the environment already exists, skip creation and installation.
@@ -63,15 +65,18 @@ Concurrent CLI and GUI preparation can make separate OpenAI requests before eith
 
 ## Verified live results
 
-| Execution | Specifications | Returned model | Tokens in / out / total | OpenAI latency | JSON bytes original → projected | Reduction | Outcome |
-|---|---:|---|---:|---:|---:|---:|---|
-| CLI three-piece technical acceptance | 78 | `gpt-6-luna` | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 | 90.75% | Confirmed and finalized |
-| CLI two-piece tutor demonstration | 66 | `gpt-6-luna` | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 | 89.93% | Confirmed and finalized |
-| GUI summer two-piece acceptance | 66 | `gpt-6-luna` | 613 / 216 / 829 | 4.01 s | 10,041 → 1,923 | 80.85% | Confirmed and finalized |
+| Execution | Dossier layout | Specifications | Returned model | Tokens in / out / total | OpenAI latency | JSON bytes original → projected | Byte reduction |
+|---|---|---:|---|---:|---:|---:|---:|
+| CLI three-piece technical acceptance | Original | 78 | `gpt-6-luna` | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 | 90.75% |
+| CLI two-piece tutor demonstration | Original | 66 | `gpt-6-luna` | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 | 89.93% |
+| GUI summer two-piece acceptance | Original | 66 | `gpt-6-luna` | 613 / 216 / 829 | 4.01 s | 10,041 → 1,923 | 80.85% |
+| GUI black double-breasted evening suit acceptance | Refined | 63 | `gpt-6-luna` | 622 / 299 / 921 | 3.97 s | 9,642 → 1,919 | 80.10% |
 
-All three live deliveries recorded `Awaiting tailor review`. The two prior CLI entries remain finalized in the shared live registry. The GUI receipt was matched to its finalized entry, and its saved dossier preserved 21 selected preferences, 44 suggested defaults and one delegated decision. The subsequent GUI rejection was recorded at the registry check before Notion preflight, OpenAI transformation or POST. [CLI live evidence](evidence/day3-phase6.md#verified-live-results) · [GUI live evidence](evidence/gui-phase5.md)
+All four receipts match finalized entries in the shared live registry and recorded `Awaiting tailor review`. The refined dossier preserved 21 selected preferences, 41 suggested defaults and one delegated decision. The re-upload was rejected at the registry check before Notion preflight, OpenAI transformation or POST. [CLI live evidence](evidence/day3-phase6.md#verified-live-results) · [Original GUI live evidence](evidence/gui-phase5.md) · [Refined dossier live evidence](evidence/dossier-refinement.md#live-acceptance)
 
 The table reports actual live measurements. Byte reduction compares the full and projected compact UTF-8 JSON sizes. The token figures are separate API-reported usage, and no token or cost savings were measured.
+
+The operator passed all 12 live acceptance checks and visually approved the GUI, native Notion presentation, technical appendix and corrected labels. Separately, the final offline suite passed **490 tests in 8.79 seconds** in `atelier_week3`, and `pip check` passed. [Visual acceptance and offline verification](evidence/dossier-refinement.md#live-acceptance)
 
 ## Validate one export offline
 
@@ -239,9 +244,9 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 | 2 | Complete — input validation and rejection, mock delivery and operator-verified Notion read access and schema |
 | 3 | Complete — validated summaries, persistent duplicate protection, and two confirmed live deliveries |
 | 4 | Failure and replay tests, token and latency review, refactoring |
-| 5 | Clean setup, 5–7 minute demo, submission |
+| 5 | Friday, 18 December 2026 — short slide presentation, live demonstration and submission. No final video required. |
 
 ## Limitations
-Live processing is limited to synthetic men's two- and three-piece lounge suits. Label checks use the pinned English catalog. The source app owns full garment applicability, and the operator verifies that the export is free of personal data and reviews the advisory summary. Live verification covers three synthetic exports with the configured model and destination.
+Live processing is limited to synthetic men's two- and three-piece lounge suits. Label checks use the pinned English catalog. The source app owns full garment applicability, and the operator verifies that the export is free of personal data and reviews the advisory summary. Live verification covers four synthetic exports with the configured model and destination, including one using the refined layout.
 
 The GUI runs on localhost for one operator and relies on an intact local registry and a reliable system clock. Concurrent CLI and GUI preparation can consume separate OpenAI requests before SQLite arbitrates the delivery reservation. After an explicit rejection, retry approval uses the CLI's `RETRY` flow. Uncertain deliveries require private reconciliation before any further attempt.

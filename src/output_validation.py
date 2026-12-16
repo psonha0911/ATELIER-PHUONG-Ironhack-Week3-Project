@@ -2,23 +2,18 @@
 
 import hashlib
 import json
-import re
 from unicodedata import category
 from uuid import UUID
 
 from pydantic import ConfigDict, Field, ValidationError
 
-from src.input_validation import Handover, Specification, StrictModel, strict_json_loads
+from src.dossier import DossierLimitError, MAX_TEXT_UNITS, render_dossier, single_line, text_units
+from src.input_validation import Handover, StrictModel, strict_json_loads
 
 
 MOCK_TARGET = "00000000-0000-4000-8000-000000000001"
 STATUS = "Awaiting tailor review"
 MAX_PAYLOAD_BYTES = 128 * 1024
-GROUPS = (
-    ("selected", "Selected customer preferences"),
-    ("suggested", "Suggested defaults — not approved"),
-    ("delegated", "Delegated decisions — tailor to decide"),
-)
 
 
 class PayloadError(ValueError):
@@ -66,7 +61,7 @@ def validate_summary(result: object, source: Handover) -> Summary:
         if error["loc"] == ("source_field_ids",):
             raise SummaryError("LLM_INVALID_SOURCE_REFERENCES") from None
         raise SummaryError("LLM_INVALID_SUMMARY") from None
-    text = _single_line(parsed.summary)
+    text = single_line(parsed.summary)
     if not text or any(category(c) == "Cs" for c in text):
         raise SummaryError("LLM_INVALID_SUMMARY")
     selected = {row.field_id for row in source.specifications if row.status == "selected"}
@@ -99,50 +94,8 @@ def content_hash(source: Handover) -> str:
     return hashlib.sha256(_encoded(data)).hexdigest()
 
 
-def _single_line(text: str) -> str:
-    return "".join(" " if category(c) in {"Cc", "Cf", "Zl", "Zp"} else c for c in text).strip()
-
-
-def _plain(text: str) -> str:
-    # Keep untrusted values on one line and prevent Markdown or Notion commands.
-    line = re.sub(r"([\\*_\x60~\[\]<>#@|{}!$:^=])", r"\\\1", _single_line(text))
-    line = re.sub(r"(?i)\b(www)\.", r"\1\\.", line)
-    if re.fullmatch(r"-(?: *-){2,}", line):
-        return "\\" + line
-    line = re.sub(r"^(\d+)([.)])(?=\s|$)", r"\1\\\2", line)
-    return re.sub(r"^(/|[-+](?=\s|$))", r"\\\1", line)
-
-
-def _bullet(row: Specification) -> str:
-    label = f"{_plain(row.section)} / {_plain(row.field_label)} ({_plain(row.field_id)})"
-    choices = "; ".join(
-        f"{_plain(text)} [{_plain(key)}]"
-        for key, text in zip(row.option_ids, row.option_labels, strict=True)
-    )
-    return f"- {label}: {choices or 'Tailor to decide'}"
-
-
-def _markdown(source: Handover, summary: str, digest: str) -> str:
-    sections = [f"## AI-generated summary — for review\n{_plain(summary)}"]
-    for status, title in GROUPS:
-        rows = [_bullet(row) for row in source.specifications if row.status == status]
-        sections.append(f"## {title}\n" + ("\n".join(rows) or "None"))
-    sections.append(
-        "## Traceability\n"
-        f"- Source design ID: {source.design_id}\n"
-        f"- Source schema version: {source.schema_version}\n"
-        f"- Rules revision: {source.rules_revision}\n"
-        f"- Content hash: {digest}"
-    )
-    sections.append(
-        "Not a manufacturing authorization. Physical measurements and fitting "
-        "require professional confirmation."
-    )
-    return "\n\n".join(sections)
-
-
 def _text(value: str) -> list[dict]:
-    if not 1 <= len(value) <= 2000:
+    if not 1 <= text_units(value) <= MAX_TEXT_UNITS:
         raise PayloadError("Invalid Notion text length")
     return [{"type": "text", "text": {"content": value}}]
 
@@ -155,6 +108,10 @@ def build_payload(source: Handover, result: object, target: str) -> dict:
     except SummaryError:
         raise PayloadError("Invalid summary") from None
     digest = content_hash(source)
+    try:
+        markdown = render_dossier(source, summary, digest)
+    except DossierLimitError as exc:
+        raise PayloadError(str(exc)) from None
     pieces = next(row for row in source.specifications if row.field_id == "pieces")
     title = f"AP — {pieces.option_ids[0].capitalize()}-piece suit — {source.design_id[:8]}"
     payload = {
@@ -165,7 +122,7 @@ def build_payload(source: Handover, result: object, target: str) -> dict:
             "Content Hash": {"rich_text": _text(digest)},
             "Status": {"select": {"name": STATUS}},
         },
-        "markdown": _markdown(source, summary, digest),
+        "markdown": markdown,
         "markdown_version": "v2",
         "allow_async": False,
     }

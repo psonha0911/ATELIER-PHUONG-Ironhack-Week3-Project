@@ -105,15 +105,17 @@ def test_consultation_overview_uses_only_selected_options(app):
 def test_readable_review_shows_all_rows_and_delivers_the_displayed_payload(app, tmp_path):
     upload(app, "three-piece")
     button(app, "Generate advisory summary").click().run()
-    tables = [item.proto.body for item in app.get("html") if "<table" in item.proto.body]
-    assert [table.count("<tr>") - 1 for table in tables] == [12, 65, 1]
+    decision_sections = [item for item in app.markdown if "### " in item.value]
+    assert [sum(line.startswith("| **") for line in item.value.splitlines())
+            for item in decision_sections] == [12, 65, 1]
+    assert all(not item.proto.allow_html for item in decision_sections)
     expanders = {item.label: item for item in app.expander}
     assert "Suggested defaults — not approved by customer (65)" in expanders
     assert "Delegated decisions — tailor to decide (1)" in expanders
     assert not expanders["Full proposed Notion dossier"].proto.expanded
     assert not expanders["Technical traceability"].proto.expanded
     code = [item.proto for item in app.get("code")]
-    exact_markdown = next(item.code_text for item in code if "## AI-generated summary" in item.code_text)
+    exact_markdown = next(item.code_text for item in code if "## AI-generated advisory summary" in item.code_text)
     trace, = [item for item in code if item.code_text.startswith("Run ID:")]
     assert trace.wrap_lines and "Content hash:" in trace.code_text
 
@@ -133,15 +135,16 @@ def test_readable_review_shows_all_rows_and_delivers_the_displayed_payload(app, 
 
 def test_readable_table_escapes_markup():
     test = AppTest.from_string("""
-from src.gui import _specification_table
-_specification_table([{"section": "Jacket <detail>", "field_label": "<b>Jacket length</b>",
-                       "option_labels": ["Short & fitted"]}])
+import streamlit as st
+from src.dossier import _table
+st.markdown(_table([("<b>Jacket length</b>", "Short & fitted")], "Specification", "Option"))
 """).run()
     assert not test.exception
-    table = test.get("html")[0].proto.body
-    assert "&lt;b&gt;Jacket length&lt;/b&gt;" in table
-    assert "Short &amp; fitted" in table
-    assert "<b>Jacket length</b>" not in table
+    table, = test.markdown
+    assert r"\<b\>Jacket length\</b\>" in table.value
+    assert r"Short \& fitted" in table.value
+    assert "<b>Jacket length</b>" not in table.value
+    assert not table.proto.allow_html
 
 
 def test_uncertain_result_keeps_reconciliation_and_run_id(app, monkeypatch):

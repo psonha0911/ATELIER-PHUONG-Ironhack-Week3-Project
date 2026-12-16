@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -6,6 +7,7 @@ import pytest
 
 from src import evidence
 from src.confirmation import confirm_privacy, review_delivery
+from src.dossier import APPENDIX_TITLE, TOGGLE_OPEN
 from src.input_validation import load_handover
 from src.llm_transform import TransformMetrics
 from src.notion_client import DestinationError, validate_receipt
@@ -39,7 +41,10 @@ def test_review_shows_full_page_before_explicit_approval(delivery):
     io.read.return_value = "DELIVER"
     assert review_delivery(source, result, payload, MOCK_TARGET, read=io.read, display=io.display)
     assert io.mock_calls[0].args[0] == payload["markdown"]
-    assert payload["markdown"].count("\n- ") >= len(source.specifications)
+    appendix = payload["markdown"].split(f"{TOGGLE_OPEN}\n{APPENDIX_TITLE}", 1)[1].split("</toggle>", 1)[0]
+    original_rows = [row for chunk in re.findall(r"```json\n(.*?)\n```", appendix, flags=re.S)
+                     for row in json.loads(chunk)]
+    assert original_rows == source.model_dump()["specifications"]
     assert payload["markdown"].find("Delegated") >= 0
     io.read.return_value = "SYNTHETIC"
     assert not review_delivery(source, result, payload, MOCK_TARGET, read=io.read, display=io.display)

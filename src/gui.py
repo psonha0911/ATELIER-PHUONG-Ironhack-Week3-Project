@@ -7,6 +7,7 @@ from uuid import uuid4
 import streamlit as st
 
 from src import provider_config
+from src.dossier import TOGGLE_OPEN
 from src.gui_controller import DraftController, DraftError, DraftView
 from src.input_validation import MAX_BYTES
 from src.operator_messages import operator_guidance
@@ -18,9 +19,6 @@ PRIVACY_ATTESTATION = "I inspected the entire export and confirm it is synthetic
 CONSULTATION_FIELDS = (
     ("type", "Garment"), ("pieces", "Configuration"), ("cut", "Tailoring"),
     ("color", "Selected colour"), ("use", "Occasion or purpose"),
-)
-REVIEW_FIELDS = CONSULTATION_FIELDS + (
-    ("cloth", "Cloth"), ("pattern", "Pattern"), ("breast", "Jacket closure"), ("lapel", "Lapel"),
 )
 
 STYLE = """
@@ -55,17 +53,8 @@ STYLE = """
 .atelier-facts > div { min-width: 0; border-top: 1px solid var(--atelier-border); padding-top: .5rem; }
 .atelier-facts dt { color: var(--atelier-muted); font-size: .81rem; }
 .atelier-facts dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
-.atelier-table-scroll { max-height: 21rem; overflow: auto; scrollbar-color: #7d8ca1 #141f30;
-  border: 1px solid var(--atelier-border); border-radius: .45rem; }
-.atelier-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .88rem; table-layout: fixed; }
-.atelier-table th, .atelier-table td { padding: .55rem .65rem; text-align: left; vertical-align: top;
-  overflow-wrap: anywhere; border-bottom: 1px solid var(--atelier-border); }
-.atelier-table th { position: sticky; top: 0; background: #1b2a3e; color: #f4ecde; }
-.atelier-table th:first-child { width: 22%; }
-.atelier-table th:last-child { width: 32%; }
-.atelier-table td:first-child { color: var(--atelier-muted); }
-.atelier-table tr:nth-child(even) td { background: #152034; }
-.atelier-table tbody tr:last-child td { border-bottom: 0; }
+.st-key-dossier-preview table { width: 100%; table-layout: fixed; }
+.st-key-dossier-preview th, .st-key-dossier-preview td { overflow-wrap: anywhere; vertical-align: top; }
 .atelier-size-row { margin: .65rem 0; }
 .atelier-size-label { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem .7rem;
   color: var(--atelier-muted); font-size: .88rem; }
@@ -79,7 +68,6 @@ STYLE = """
   .atelier-steps { gap: .45rem; }
   .atelier-step { font-size: .77rem; }
   .atelier-step span { min-width: 1.15rem; }
-  .atelier-table th, .atelier-table td { padding: .42rem .38rem; }
 }
 </style>
 """
@@ -285,34 +273,25 @@ def _source_preview(source: dict, *, expanded: bool = False) -> None:
         st.code(json.dumps(source, indent=2, ensure_ascii=False), language="json", wrap_lines=True)
 
 
-def _specification_table(rows: list[dict]) -> None:
-    body = []
-    for row in rows:
-        options = " · ".join(row["option_labels"]) or "Tailor to decide"
-        body.append(f"<tr><td>{escape(row['section'])}</td><td>{escape(row['field_label'])}</td>"
-                    f"<td>{escape(options)}</td></tr>")
-    st.html(
-        '<div class="atelier-table-scroll" tabindex="0" role="region" aria-label="Specification rows">'
-        '<table class="atelier-table"><thead><tr><th scope="col">Section</th>'
-        '<th scope="col">Specification</th><th scope="col">Options</th></tr></thead>'
-        "<tbody>" + "".join(body) + "</tbody></table></div>"
-    )
-
-
-def _specification_groups(source: dict) -> None:
-    labels = (
-        ("selected", "All selected customer preferences"),
-        ("suggested", "Suggested defaults — not approved by customer"),
-        ("delegated", "Delegated decisions — tailor to decide"),
-    )
-    for status, label in labels:
-        rows = [row for row in source["specifications"] if row["status"] == status]
-        with st.expander(f"{label} ({len(rows)})"):
-            if not rows:
-                st.caption("No specifications in this group.")
-                continue
-            st.caption(f"All {len(rows)} rows are available below. Scroll the table to see any rows below the fold.")
-            _specification_table(rows)
+def _dossier_preview(markdown: str, *, live: bool) -> None:
+    """Render the approved-format body while adapting its Notion toggles to Streamlit."""
+    readable, appendix, traceability = markdown.split(f"\n\n{TOGGLE_OPEN}\n")
+    overview, advisory, *decisions = readable.split("\n\n## ")
+    with st.container(key="dossier-preview"):
+        st.markdown(overview)
+        with st.container(border=True):
+            st.caption("Advisory summary · AI-generated" if live else "Advisory summary · simulated")
+            st.markdown(f"## {advisory}")
+        for section in decisions:
+            title, _, body = section.partition("\n\n")
+            count = body.split(maxsplit=1)[0]
+            with st.expander(f"{title} ({count})"):
+                st.markdown(body)
+        title, _, records = appendix.removesuffix("\n</toggle>").partition("\n\n")
+        with st.expander(title):
+            st.markdown(records)
+        _, _, disclaimer = traceability.partition("\n</toggle>\n\n")
+        st.caption(disclaimer)
 
 
 def _traceability(view: DraftView, source: dict) -> None:
@@ -348,18 +327,11 @@ def _review(controller: DraftController, owner: str, view: DraftView) -> None:
     left, right = st.columns([1.8, 1], gap="large")
     with left:
         st.subheader("Review the proposed dossier")
-        with st.container(border=True):
-            st.markdown("**Advisory summary · AI-generated**" if live else "**Advisory summary · simulated**")
-            st.text(view.review.result["summary"])
-            st.caption("The specifications below come directly from the export." if live else
-                       "In live mode, only the advisory summary is AI-generated. The specifications below come from the export.")
-        st.markdown("**Selected preferences at a glance**")
-        _selected_facts(source, REVIEW_FIELDS)
-        st.caption(f"All {len(source['specifications'])} original specifications are available in the sections below.")
-        _specification_groups(source)
+        markdown = view.review.payload["markdown"]
+        _dossier_preview(markdown, live=live)
         with st.expander("Full proposed Notion dossier"):
             st.caption("Technical view · exact Markdown prepared for delivery")
-            st.code(view.review.payload["markdown"], language=None, wrap_lines=True, height=320)
+            st.code(markdown, language=None, wrap_lines=True, height=320)
         _traceability(view, source)
     with right, st.container(border=True):
         st.subheader("Approve live delivery" if live else "Approve mock delivery")
