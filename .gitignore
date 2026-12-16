@@ -7,3 +7,6 @@ __pycache__/
 *.pyc
 .DS_Store
 runtime/
+
+# Local VS Code settings
+.vscode/

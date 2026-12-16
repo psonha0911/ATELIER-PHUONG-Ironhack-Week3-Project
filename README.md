@@ -18,10 +18,10 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 Live page creation remains blocked. CLI integration of the registry and OpenAI wrapper is pending. See [input validation](evidence/day2-input-validation.md), [catalog verification](evidence/day2-option-labels.md), [destination tests](evidence/phase4-notion.md), [operator verification](evidence/phase5-cli.md) and [contracts.md](contracts.md).
 
 ## Setup and offline tests
-Target Python 3.11+. The existing `Day_1` Conda environment has Python 3.14.6 and all five packages pinned in [requirements.txt](requirements.txt). From the repository root in a Conda-enabled shell, run the following commands.
+Target Python 3.11+. The clean `atelier_week3` Conda environment was created from [requirements.txt](requirements.txt) with Python 3.14.6. Verification on 16 December 2026 passed `pip check` and all 322 offline tests in 2.67s. From the repository root in a Conda-enabled shell, run:
 
 ```bash
-conda activate Day_1
+conda activate atelier_week3
 python --version
 python -m pip check
 python -m pytest -p no:cacheprovider -q
@@ -108,7 +108,7 @@ Only the operator should run this check. Set `NOTION_TOKEN` and `NOTION_DATA_SOU
 From the repository root in a Conda-enabled PowerShell session, run the following commands.
 
 ```powershell
-conda activate Day_1
+conda activate atelier_week3
 python -m src.integration --check-destination
 $LASTEXITCODE
 ```

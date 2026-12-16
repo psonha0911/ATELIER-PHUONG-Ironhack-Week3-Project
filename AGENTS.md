@@ -27,7 +27,7 @@ Use small functions, descriptive snake_case, type hints, explicit imports, pure 
 4. Keep README status current. No unrelated cleanup or broad rewrites. Do not claim unrun tests passed.
 
 ## Commands (planned; README has full list)
-`python -m pip install -r requirements.txt` · `python -m pytest -q` · `python -m src.integration examples/three-piece.json --mock`. Default mock; no I/O on import. No installs or Git writes without permission.
+Activate the `atelier_week3` Conda environment. `python -m pip check` · `python -m pytest -p no:cacheprovider -q` · `python -m src.integration examples/three-piece.json --mock`. The clean environment uses Python 3.14.6 and the five dependencies pinned in `requirements.txt`. Default mock; no I/O on import. No installs or Git writes without permission.
 
 ## Safety
 Never read, search, print, copy, modify or access real `.env`, secrets, environment dumps or customer data. Inspect `.env.example` only. User configures and executes live commands personally; never request pasted keys. No credential logging. Work in this repository only; do not touch the separate Atelier app. Invalid input/output must not reach Notion. Reserve before POST; uncertain delivery blocks replay. Follow contract retry and token limits; no hidden retries or AI repair loops.
