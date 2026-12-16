@@ -8,7 +8,7 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 
 **Day 3 live verification complete.** The operator delivered two synthetic exports to private Notion and recorded the two-piece tutor demonstration. The local receipts and SQLite finalizations were verified. See the [Phase 6 evidence](evidence/day3-phase6.md).
 
-**Optional GUI Phase 4.** The localhost workspace defaults to offline mock and supports guarded live delivery through the same Python workflow as the CLI. The GUI live path was verified with injected providers. Actual GUI live verification is reserved for the operator in Phase 5. The base requirements still reproduce the Ironhack CLI. See the [GUI Phase 4 evidence](evidence/gui-phase4.md).
+**GUI Phase 5 live acceptance complete.** The operator delivered a fresh synthetic summer two-piece handover through the localhost GUI. The saved receipt matched the finalized SQLite entry, all 66 specifications were preserved, and re-uploading the same export returned `DUPLICATE` before provider calls. The GUI defaults to offline mock. The base requirements still reproduce the standalone Ironhack CLI. [GUI live acceptance evidence](evidence/gui-phase5.md)
 
 ## Quick start
 
@@ -65,11 +65,13 @@ Concurrent CLI and GUI preparation can make separate OpenAI requests before eith
 
 | Execution | Specifications | Returned model | Tokens in / out / total | OpenAI latency | JSON bytes original → projected | Reduction | Outcome |
 |---|---:|---|---:|---:|---:|---:|---|
-| Three-piece technical acceptance | 78 | `gpt-6-luna` | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 | 90.75% | Confirmed and finalized |
-| Two-piece tutor demonstration | 66 | `gpt-6-luna` | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 | 89.93% | Confirmed and finalized |
-| Earlier three-piece attempt | 78 | `gpt-6-luna` | 423 / 141 / 564 | 3.23 s | 11,927 → 1,103 | 90.75% | Cancelled at review, no POST |
+| CLI three-piece technical acceptance | 78 | `gpt-6-luna` | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 | 90.75% | Confirmed and finalized |
+| CLI two-piece tutor demonstration | 66 | `gpt-6-luna` | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 | 89.93% | Confirmed and finalized |
+| GUI summer two-piece acceptance | 66 | `gpt-6-luna` | 613 / 216 / 829 | 4.01 s | 10,041 → 1,923 | 80.85% | Confirmed and finalized |
 
-Both validated receipts recorded `Awaiting tailor review` and matched finalized SQLite entries. A separate live invocation recorded `DUPLICATE` at the registry check before preflight, transformation or POST. Its evidence omits the fixture identity and has no model or token metrics. Byte reduction compares compact UTF-8 JSON. Token counts are the actual API-reported usage.
+All three live deliveries recorded `Awaiting tailor review`. The two prior CLI entries remain finalized in the shared live registry. The GUI receipt was matched to its finalized entry, and its saved dossier preserved 21 selected preferences, 44 suggested defaults and one delegated decision. The subsequent GUI rejection was recorded at the registry check before Notion preflight, OpenAI transformation or POST. [CLI live evidence](evidence/day3-phase6.md#verified-live-results) · [GUI live evidence](evidence/gui-phase5.md)
+
+The table reports actual live measurements. Byte reduction compares the full and projected compact UTF-8 JSON sizes. The token figures are separate API-reported usage, and no token or cost savings were measured.
 
 ## Validate one export offline
 
@@ -240,4 +242,6 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 | 5 | Clean setup, 5–7 minute demo, submission |
 
 ## Limitations
-Synthetic men's two-/three-piece lounge suits only. Label checks are specific to the pinned English catalog. Full garment applicability belongs to the source app. Operators must still verify that exports are synthetic and free of personal data and review the generated summary. Live verification covers the configured model and destination for these two fixtures. The submission workflow assumes one operator, an intact local registry and a reliable system clock.
+Live processing is limited to synthetic men's two- and three-piece lounge suits. Label checks use the pinned English catalog. The source app owns full garment applicability, and the operator verifies that the export is free of personal data and reviews the advisory summary. Live verification covers three synthetic exports with the configured model and destination.
+
+The GUI runs on localhost for one operator and relies on an intact local registry and a reliable system clock. Concurrent CLI and GUI preparation can consume separate OpenAI requests before SQLite arbitrates the delivery reservation. After an explicit rejection, retry approval uses the CLI's `RETRY` flow. Uncertain deliveries require private reconciliation before any further attempt.
