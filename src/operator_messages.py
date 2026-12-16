@@ -18,6 +18,8 @@ def operator_guidance(code: str, stage: str, *, write_attempted: bool = False) -
         return "No Notion page was submitted. Check model support for the required structured output."
     if code == "INVALID_PAYLOAD":
         return "No Notion page was submitted. Review the handover and destination settings before trying again."
+    if code in ("APPROVAL_INVALID", "REVIEW_EXPIRED"):
+        return "Start a fresh handover and review the current export and destination before approving delivery."
     if code == "DUPLICATE":
         return "This design was already submitted to this destination. Use the existing page."
     if code == "REVISION_REQUIRES_REVIEW":

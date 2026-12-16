@@ -172,10 +172,14 @@ class NotionClient:
             backoff = 0.5 * 2**attempt + random.uniform(0, 0.25)
             self._sleep(max(backoff, retry_after if type(retry_after) is int else 0))
 
+    @property
+    def ready_to_write(self) -> bool:
+        return not self._live or (self._allow_live_write and self._preflight_ok)
+
     def create_page(self, payload: dict, source: Handover, result: object, *,
                     confirmed: bool, reserved: bool) -> dict[str, str]:
         """Create one page when the caller provides approval and a reservation."""
-        if self._live and (not self._allow_live_write or not self._preflight_ok):
+        if not self.ready_to_write:
             raise PayloadError("Live page creation is disabled without write opt-in and successful preflight")
         if confirmed is not True or reserved is not True:
             raise PayloadError("Confirmation and reservation required")

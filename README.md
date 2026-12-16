@@ -8,6 +8,8 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 
 **Day 3 live verification complete.** The operator delivered two synthetic exports to private Notion and recorded the two-piece tutor demonstration. The local receipts and SQLite finalizations were verified. See the [Phase 6 evidence](evidence/day3-phase6.md).
 
+**Optional GUI Phase 2.** The CLI now calls the shared inspect, prepare review and deliver workflow. The localhost interface is planned for Phase 3. Use the existing CLI commands and base dependencies below to reproduce the Ironhack submission. See the [Phase 2 evidence](evidence/gui-phase2.md).
+
 ## Quick start
 
 From the repository root in a Conda-enabled shell, create the environment and run the synthetic mock. The mock requires no credentials or provider calls. If the environment already exists, skip creation and installation.
@@ -20,7 +22,7 @@ python -m pip check
 python -m src.integration examples/three-piece.json
 ```
 
-The first mock submission reports `outcome=success` and `rows=78`. A repeat in the same mock registry returns `DUPLICATE`. Run the full offline suite with `python -m pytest -p no:cacheprovider -q`. The original clean environment check passed `pip check` and 322 tests in 2.67s on 16 December 2026.
+The first mock submission reports `outcome=success` and `rows=78`. A repeat in the same mock registry returns `DUPLICATE`. Run the full offline suite with `python -m pytest -p no:cacheprovider -q`. Default discovery starts in `tests/` and skips the local `runtime/` tree. The Phase 2 evidence follow-up passed 421 tests in 5.22 seconds on Python 3.14.6. In the managed Windows shell, pytest needed a writable temporary root for test fixtures. See the [verification commands](evidence/gui-phase2.md#pre-commit-review).
 
 ## Verified live results
 
@@ -96,9 +98,9 @@ The standalone privacy check displays the full validated export for inspection b
 
 The evidence helper validates the approved request and atomically saves a pending snapshot. It uses a flushed temporary file in the same directory and then replaces the run file. It records cancellation, sanitized destination failures and validated receipt fields. Stored receipt URLs omit query strings and fragments and retain the page path. On a failed write or replacement it reports `EVIDENCE_FAILED` and preserves any previously saved snapshot. Keep run records under ignored `runtime/`.
 
-The live workflow runs both operator checks in an interactive terminal. The default mock simulates approval for its fake POST. A retryable rejection requires a new `RETRY` attestation after any server delay. An unparseable HTTP 429 Retry-After value yields `DESTINATION_UNCERTAIN` in the CLI and evidence and blocks replay in the registry.
+The live workflow runs both operator checks in an interactive terminal. A proposed page can be approved for 10 minutes after preparation. If the review expires, start a fresh run and review the new proposal. The default mock simulates approval for its fake POST. A retryable rejection requires a new `RETRY` attestation after any server delay. An unparseable HTTP 429 Retry-After value yields `DESTINATION_UNCERTAIN` in the CLI and evidence and blocks replay in the registry.
 
-The workflow saves a validated receipt as `destination_outcome=confirmed` with local processing pending. It records overall success only after SQLite commits and the final evidence snapshot is saved. If Ctrl+C interrupts SQLite finalization after POST, it records a sanitized `DESTINATION_UNCERTAIN` failure when storage is available. If that write fails, the previous snapshot stays intact. In both cases the CLI reports failure, prints the run ID and requires manual reconciliation by Design ID and Content Hash. An unfinished reservation blocks replay as uncertain. A committed success blocks replay as a duplicate even if the final evidence write fails.
+The workflow saves a validated receipt as `destination_outcome=confirmed` with local processing pending. It records overall success only after SQLite commits and the final evidence snapshot is saved. The CLI reports the workflow outcome without rewriting its evidence. If Ctrl+C interrupts SQLite finalization after POST, the workflow records a sanitized `DESTINATION_UNCERTAIN` failure when storage is available. If that write fails, the previous snapshot stays intact. In both cases the CLI reports failure, prints the run ID and requires manual reconciliation by Design ID and Content Hash. An unfinished reservation blocks replay as uncertain. A committed success blocks replay as a duplicate even if the final evidence write fails.
 
 **Pending evidence alone cannot prove that no POST occurred.** Its last saved `destination_write_attempted` flag can still be false if a write or interruption prevented the next snapshot. Keep the registry and all saved records intact during reconciliation.
 
@@ -186,6 +188,7 @@ Expect `mode=check-destination stage=preflight outcome=success` and exit code 0.
 - `src/llm_transform.py` handles one Responses call. `tests/test_llm_transform.py` uses both a fake client and the installed SDK with an in-memory HTTP transport.
 - `src/output_validation.py` builds and validates page requests. `src/notion_client.py` handles preflight, creation and receipt validation. Their tests use mock summaries and HTTP responses.
 - `src/registry.py` stores SQLite delivery attempts. `tests/test_registry.py` exercises restart, concurrency and rollback behavior.
+- `src/workflow.py` shares inspection, validated review and delivery. `tests/test_workflow.py` exercises upload validation, approval, cleanup and shared replay protection.
 - `src/integration.py` implements the CLI. `tests/test_integration.py` exercises the modes with isolated configuration and fake HTTP.
 - `.env.example` and `.gitignore` document configuration names and exclusions. `runtime/runs/` holds ignored local run records.
 

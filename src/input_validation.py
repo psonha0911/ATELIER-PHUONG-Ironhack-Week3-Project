@@ -76,18 +76,13 @@ def strict_json_loads(text: str) -> object:
     return json.loads(text, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
 
 
-def _read_json(path: Path) -> object:
+def _read_handover_bytes(path: Path) -> bytes:
+    """Read at most one byte beyond the limit, even if the file grows."""
     try:
         with path.open("rb") as stream:
-            data = stream.read(MAX_BYTES + 1)
+            return stream.read(MAX_BYTES + 1)
     except OSError:
         raise InputError("cannot read source file", "INPUT_READ_ERROR") from None
-    if len(data) > MAX_BYTES:
-        raise InputError("source exceeds 256 KiB", "INPUT_TOO_LARGE")
-    try:
-        return strict_json_loads(data.decode("utf-8"))
-    except (ValueError, RecursionError):
-        raise InputError("expected valid UTF-8 JSON", "INPUT_INVALID_JSON") from None
 
 
 def _schema_error(exc: ValidationError) -> InputError:
@@ -227,9 +222,19 @@ def _load_catalog(handover: Handover) -> dict[str, CatalogEntry]:
 
 def load_handover(path: Path) -> Handover:
     """Validate one source file without changing values or row order."""
-    data = _read_json(path)
+    return load_handover_bytes(_read_handover_bytes(path))
+
+
+def load_handover_bytes(data: bytes) -> Handover:
+    """Validate an export supplied by either the filesystem or an upload."""
+    if len(data) > MAX_BYTES:
+        raise InputError("source exceeds 256 KiB", "INPUT_TOO_LARGE")
     try:
-        handover = Handover.model_validate(data)
+        decoded = strict_json_loads(data.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise InputError("expected valid UTF-8 JSON", "INPUT_INVALID_JSON") from None
+    try:
+        handover = Handover.model_validate(decoded)
     except ValidationError as exc:
         raise _schema_error(exc) from None
     _check_uuid(handover.design_id)

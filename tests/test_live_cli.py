@@ -10,7 +10,7 @@ import pytest
 import requests
 from openai import DefaultHttpxClient, OpenAI
 
-from src import evidence, integration
+from src import evidence, integration, workflow
 from src.notion_client import PROPERTY_TYPES, STATUS
 from src.output_validation import MOCK_TARGET
 
@@ -157,6 +157,76 @@ def test_two_live_cli_deliveries_share_registry(live, capsys):
     assert all(r["receipt"]["url"].split("?")[0] == r["receipt"]["url"] for r in successes)
 
 
+@pytest.mark.parametrize("outcome,code,calls", [
+    ("success", None, ["preflight", "transform", "post"]),
+    ("cancelled", "OPERATOR_CANCELLED", ["preflight", "transform"]),
+    ("failed", "DESTINATION_FAILED", ["preflight", "transform", "post"]),
+])
+def test_cli_reports_saved_workflow_outcome_without_writing_again(live, monkeypatch, capsys, outcome, code, calls):
+    steps, options, reader, _ = live
+    reader.side_effect = ["SYNTHETIC", "no" if outcome == "cancelled" else "DELIVER"]
+    if outcome == "failed":
+        options["post"] = 403
+    reporting_write = Mock(side_effect=evidence.EvidenceError("EVIDENCE_FAILED"))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(integration, "prepare", reporting_write)
+        assert run() == (0 if code is None else 1)
+
+    reporting_write.assert_not_called()
+    assert steps == calls
+    record, = records()
+    assert record["outcome"] == outcome and record["error_code"] == code
+    assert record["destination_write_attempted"] is ("post" in calls)
+    output = capsys.readouterr()
+    if code is None:
+        assert "outcome=success destination=confirmed" in output.out
+        assert run() == 1
+        assert "error=DUPLICATE" in capsys.readouterr().err
+        assert steps == calls
+    else:
+        assert f"outcome={outcome}" in output.err and f"error={code}" in output.err
+
+
+@pytest.mark.parametrize("write_number,replay_code", [
+    (1, "DESTINATION_UNCERTAIN"),
+    (2, "DUPLICATE"),
+])
+def test_cli_preserves_last_snapshot_when_required_post_evidence_fails(
+    live, monkeypatch, capsys, write_number, replay_code,
+):
+    steps, _, reader, _ = live
+    reader.side_effect = ["SYNTHETIC", "DELIVER"]
+    replace = evidence.os.replace
+    writes_after_post = 0
+
+    def replace_evidence(temporary, path):
+        nonlocal writes_after_post
+        if "post" in steps:
+            writes_after_post += 1
+            if writes_after_post == write_number:
+                raise OSError("synthetic filesystem diagnostic")
+        replace(temporary, path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(evidence.os, "replace", replace_evidence)
+        assert run() == 1
+
+    assert writes_after_post == write_number
+    record, = records()
+    assert record["outcome"] == "pending"
+    assert record["destination_write_attempted"] is (write_number == 2)
+    assert ("receipt" in record) is (write_number == 2)
+    output = capsys.readouterr()
+    assert "outcome=success" not in output.out
+    assert "error=EVIDENCE_FAILED" in output.err
+    assert f"run_id={record['run_id']}" in output.err
+    assert "Design ID and Content Hash" in output.err
+    assert run() == 1
+    assert f"error={replay_code}" in capsys.readouterr().err
+    assert steps == ["preflight", "transform", "post"]
+
+
 @pytest.mark.parametrize("fault,calls,code", [
     ("invalid_input", [], "INPUT_MISSING_FIELD"), ("privacy", [], "OPERATOR_CANCELLED"),
     ("preflight", ["preflight"], "DESTINATION_FAILED"),
@@ -185,9 +255,9 @@ def test_live_cli_stops_at_failed_boundary(live, monkeypatch, fault, calls, code
     elif fault == "approval":
         reader.side_effect = ["SYNTHETIC", "no"]
     elif fault == "evidence":
-        monkeypatch.setattr(integration, "prepare_delivery", Mock(side_effect=evidence.EvidenceError("EVIDENCE_FAILED")))
+        monkeypatch.setattr(workflow, "prepare_delivery", Mock(side_effect=evidence.EvidenceError("EVIDENCE_FAILED")))
     elif fault == "reservation":
-        monkeypatch.setattr(integration.Registry, "reserve", Mock(side_effect=integration.RegistryError("REGISTRY_FAILED")))
+        monkeypatch.setattr(workflow.Registry, "reserve", Mock(side_effect=integration.RegistryError("REGISTRY_FAILED")))
     elif fault == "timeout":
         options["post"] = "timeout"
     else:
