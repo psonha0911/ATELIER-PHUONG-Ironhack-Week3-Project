@@ -8,7 +8,7 @@ Transfer bespoke suit consultations into a professional, traceable Notion dossie
 
 **Day 3 live verification complete.** The operator delivered two synthetic exports to private Notion and recorded the two-piece tutor demonstration. The local receipts and SQLite finalizations were verified. See the [Phase 6 evidence](evidence/day3-phase6.md).
 
-**Optional GUI Phase 2.** The CLI now calls the shared inspect, prepare review and deliver workflow. The localhost interface is planned for Phase 3. Use the existing CLI commands and base dependencies below to reproduce the Ironhack submission. See the [Phase 2 evidence](evidence/gui-phase2.md).
+**Optional GUI Phase 3.1.** A localhost workspace supports inspection, advisory review and simulated delivery through the same Python workflow as the CLI. The original CLI setup below reproduces the Ironhack submission with the base dependencies. See the [GUI evidence](evidence/gui-phase3.md#phase-31-refinement).
 
 ## Quick start
 
@@ -22,7 +22,26 @@ python -m pip check
 python -m src.integration examples/three-piece.json
 ```
 
-The first mock submission reports `outcome=success` and `rows=78`. A repeat in the same mock registry returns `DUPLICATE`. Run the full offline suite with `python -m pytest -p no:cacheprovider -q`. Default discovery starts in `tests/` and skips the local `runtime/` tree. The Phase 2 evidence follow-up passed 421 tests in 5.22 seconds on Python 3.14.6. In the managed Windows shell, pytest needed a writable temporary root for test fixtures. See the [verification commands](evidence/gui-phase2.md#pre-commit-review).
+The first mock submission reports `outcome=success` and `rows=78`. A repeat in the same mock registry returns `DUPLICATE`. Run the full offline suite with `python -m pytest -p no:cacheprovider -q`. Default discovery starts in `tests/` and skips the local `runtime/` tree. The browser-interface tests require the optional Streamlit dependency and skip in the CLI-only environment. In the managed Windows shell, pytest needed a writable temporary root for test fixtures. See the [verification commands](evidence/gui-phase2.md#pre-commit-review).
+
+## Optional offline GUI
+
+From the repository root in `atelier_week3`, install the optional dependencies and launch the app.
+
+```powershell
+conda activate atelier_week3
+python -m pip install -r requirements-gui.txt
+python -m pip check
+python -m streamlit run src/gui.py
+```
+
+Open [the local workspace](http://127.0.0.1:8501). Drop or browse for one synthetic Atelier JSON export up to 256 KiB. Streamlit's uploader displays a 1 MB transport limit. The application still enforces the 256 KiB export limit.
+
+Review the consultation overview, specification counts and separate validation and duplicate checks. Select **Generate advisory summary** to create a simulated proposal. Review the advisory text, selected preferences, suggested defaults and delegated decisions. The exact proposed Markdown and copyable traceability are available in collapsed technical sections. The delivery checkbox approves the dossier only. Suggested defaults remain unapproved by the customer. Select **Deliver to Notion (mock)** within 10 minutes.
+
+The result shows preserved specifications, the validated simulated receipt and a comparison of the measured compact JSON byte sizes. No real Notion page is created. The run ID is under **Technical traceability**. Model name, token counts and provider latency are unavailable in mock mode.
+
+One browser tab owns the draft. A refreshed or restarted session may offer **Start fresh in this tab**, which invalidates the earlier proposal. Changing the upload or execution mode clears approval. **Start new handover** preserves evidence and duplicate protection. The GUI and CLI share the repository mock registry, so a fixture previously delivered through either entry point may already be a duplicate. Live mode is disabled in this GUI phase. The server binds to loopback with CORS and XSRF protections and assumes one local operator. Use the [Phase 3 evidence](evidence/gui-phase3.md) for verified Windows and browser results.
 
 ## Verified live results
 

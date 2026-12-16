@@ -1,7 +1,7 @@
 # AGENTS.md — Project 1
 
 ## Goal and scope
-Integrate offline ATELIER PHUONG handover JSON with one private Notion data source. OpenAI summarizes selected preferences. Python owns facts, validation, IDs, routing and delivery. Synthetic men's lounge suits only. Keep the Ironhack CLI independently reproducible. The optional GUI may run on localhost for one operator and must use the shared workflow. GUI Phase 2 covers shared workflow and contracts. The graphical interface and framework selection start in a separately approved Phase 3. No public hosting, agents, MCP, RAG, extra providers, payments, PDF/image generation, tailoring rules engine or page updates.
+Integrate offline ATELIER PHUONG handover JSON with one private Notion data source. OpenAI summarizes selected preferences. Python owns facts, validation, IDs, routing and delivery. Synthetic men's lounge suits only. Keep the Ironhack CLI independently reproducible. The optional Phase 3 GUI runs on localhost for one operator and uses the shared workflow in offline mock mode. GUI live execution requires a separately approved phase. No public hosting, agents, MCP, RAG, extra providers, payments, PDF/image generation, tailoring rules engine or page updates.
 
 ## Read only what is needed
 - `contracts.md`: authority for integration behavior, limits, errors and acceptance.
@@ -17,6 +17,7 @@ Read the full contract once, then only relevant sections. Do not repeat requirem
 - `src/output_validation.py`: validate LLM result, build/validate Notion payload.
 - `src/notion_client.py`: preflight, create and validate receipt.
 - `src/registry.py`: persistent duplicate state (SQLite). `src/workflow.py`: inspect, prepare review and deliver. `src/integration.py`: CLI configuration, terminal confirmations and reporting.
+- `src/gui_controller.py`: server-owned mock draft and action claims. `src/gui.py`: Streamlit presentation. Install the optional GUI from `requirements-gui.txt`.
 - `src/confirmation.py` handles privacy attestation and delivery review. `src/operator_messages.py` provides safe next actions for stable error codes.
 - `src/evidence.py` persists sanitized request and outcome records. `tests/` contains offline pytest coverage.
 Use small functions, descriptive snake_case, type hints, explicit imports, pure helpers, concise docstrings and comments explaining why. Keep main flow linear; DRY without premature abstraction. No hidden I/O or global mutable state.

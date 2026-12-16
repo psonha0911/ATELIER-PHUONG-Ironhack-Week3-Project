@@ -5,6 +5,7 @@ from collections.abc import Callable
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
 from hashlib import sha256
+from math import ceil
 from pathlib import Path
 from threading import Lock, Timer
 from time import monotonic
@@ -18,7 +19,9 @@ from src.evidence import EvidenceError, prepare, prepare_delivery, record_outcom
 from src.input_validation import Handover, load_handover_bytes, selected_preferences
 from src.llm_transform import DEFAULT_MODEL, TransformError, TransformMetrics, transform
 from src.notion_client import PROPERTY_TYPES, STATUS, UNCERTAIN, DestinationError, NotionClient
-from src.output_validation import MOCK_TARGET, build_payload, content_hash, normalize_uuid, parse_summary_json, validate_payload
+from src.output_validation import (
+    MOCK_TARGET, build_payload, content_hash, normalize_uuid, parse_summary_json, validate_payload, validate_summary,
+)
 from src.registry import Registry, RegistryError, RetryApproval
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -183,7 +186,8 @@ class Workflow:
         self._run["stage"] = "transformation"
         self._run["selected"] = selected_preferences(source)
         if self._mode == "mock" and mock_summary is not None:
-            return mock_summary(source.model_copy(deep=True)), None
+            result = mock_summary(source.model_copy(deep=True))
+            return validate_summary(result, source).model_dump(), None
         if self._mode != "live" or openai_factory is None:
             raise WorkflowError("CONFIG_MISSING")
         with ExitStack() as resources:
@@ -206,6 +210,13 @@ class Workflow:
                 raise WorkflowError("APPROVAL_INVALID")
             self._approval = Approval(review.binding, sha256(review.payload_bytes).hexdigest())
             return self._approval
+
+    def review_seconds_remaining(self) -> int:
+        """Read the remaining lifetime without claiming approval or delivery."""
+        with self._lock:
+            if self._phase != "review":
+                return 0
+            return max(0, ceil(self._deadline - self._clock()))
 
     def deliver(self, approval: Approval) -> None:
         """Consume approval before I/O, durably reserve and make at most one POST."""
@@ -297,7 +308,7 @@ def _mock_summary(source: Handover, original: bool, examples: Path) -> dict:
     return parse_summary_json(raw, source).model_dump()
 
 
-def mock_providers(source: Handover, examples: Path) -> tuple[NotionClient, Callable[[Handover], dict]]:
+def mock_providers(source: Handover | dict, examples: Path) -> tuple[NotionClient, Callable[[Handover], dict]]:
     """Build deterministic mock providers without reading credentials."""
     http = Mock(spec_set=["get", "post"])
     properties = {name: {"type": kind} for name, kind in PROPERTY_TYPES}
@@ -306,7 +317,8 @@ def mock_providers(source: Handover, examples: Path) -> tuple[NotionClient, Call
     http.get.return_value.json.return_value = {
         "object": "data_source", "id": MOCK_TARGET, "properties": properties,
     }
-    original = source.model_dump() == json.loads((examples / "three-piece.json").read_bytes())
+    snapshot = source.model_dump() if isinstance(source, Handover) else source
+    original = snapshot == json.loads((examples / "three-piece.json").read_bytes())
 
     def post(url: str, *, data: bytes, **options: object) -> Mock:
         page = json.loads((examples / "notion_response_mock.json").read_bytes())

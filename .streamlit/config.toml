@@ -1,0 +1,31 @@
+[server]
+address = "127.0.0.1"
+headless = true
+enableCORS = true
+enableXsrfProtection = true
+allowedHosts = ["127.0.0.1", "localhost"]
+disconnectedSessionTTL = 0
+maxUploadSize = 1
+fileWatcherType = "none"
+
+[runner]
+fastReruns = false
+
+[browser]
+serverAddress = "127.0.0.1"
+gatherUsageStats = false
+
+[client]
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[theme]
+base = "dark"
+primaryColor = "#e3c88e"
+backgroundColor = "#0b1321"
+secondaryBackgroundColor = "#141f30"
+textColor = "#f4ecde"
+font = "sans-serif"
+headingFont = "serif"
+borderColor = "#344153"
+showWidgetBorder = true
