@@ -20,7 +20,8 @@ from src.confirmation import confirm_privacy, review_delivery
 from src.evidence import EvidenceError, new_run, prepare, prepare_delivery, record_outcome, validated_delivery_receipt
 from src.input_validation import Handover, InputError, load_handover, selected_preferences
 from src.llm_transform import DEFAULT_MODEL, TransformError, transform
-from src.notion_client import FAILED, UNCERTAIN, DestinationError, NotionClient, PROPERTY_TYPES, STATUS
+from src.notion_client import FAILED, MAX_RETRY_AFTER, UNCERTAIN, DestinationError, NotionClient, PROPERTY_TYPES, STATUS
+from src.operator_messages import operator_guidance
 from src.output_validation import (
     MOCK_TARGET, PayloadError, SummaryError, build_payload, content_hash, normalize_uuid,
     parse_summary_json,
@@ -168,6 +169,15 @@ def _deliver(path: Path, run: dict, notion: NotionClient, registry: Registry, at
     if receipt is not None:
         run.update(destination_outcome="confirmed", stage="registry-finalization")
     try:
+        _finalize_delivery(path, run, registry, attempt, error, receipt)
+    except KeyboardInterrupt:
+        # A registry commit may have completed. Both pending and success block replay.
+        run.update(outcome="failed", error_code=UNCERTAIN)
+
+
+def _finalize_delivery(path: Path, run: dict, registry: Registry, attempt: str,
+                       error: DestinationError | None, receipt: dict[str, str] | None) -> None:
+    try:
         final = record_outcome(
             path, run, attempted=True, error=error, receipt=receipt, registry_pending=receipt is not None,
         )
@@ -180,7 +190,8 @@ def _deliver(path: Path, run: dict, notion: NotionClient, registry: Registry, at
             registry.record_error(attempt, error)
         else:
             registry.succeed(attempt, final["receipt"])
-    except RegistryError:
+    except (RegistryError, KeyboardInterrupt):
+        # A pending or committed attempt continues to block replay after interruption.
         run.update(outcome="failed", error_code=UNCERTAIN)
         try:
             prepare(path, run)
@@ -320,26 +331,27 @@ def _report(run: dict, *, saved: bool = False) -> int:
         if not saved:
             prepare(path, run)
     except EvidenceError:
-        print("stage=evidence error=EVIDENCE_FAILED", file=sys.stderr)
-        return 1
+        run.update(stage="evidence", outcome="failed", error_code="EVIDENCE_FAILED")
 
     line = f"mode={run['mode']} stage={run['stage']} outcome={run['outcome']}"
     if run.get("destination_outcome") == "confirmed":
         line += " destination=confirmed"
     if "source" in run:
         line += f" rows={len(run['source']['specifications'])}"
-    if run["mode"] == "live":
+    if run["mode"] == "live" or run["error_code"] == "EVIDENCE_FAILED":
         line += f" run_id={run['run_id']}"
     if run["error_code"]:
         line += f" error={run['error_code']}"
         if run.get("http_status"):
             line += f" HTTP={run['http_status']}"
         print(line, file=sys.stderr)
-        if run["error_code"] == UNCERTAIN or (
-            run["destination_write_attempted"] and run["error_code"] == "EVIDENCE_FAILED"
-        ):
-            print("Manual reconciliation required. Check the destination by Design ID and Content Hash "
-                  "before any further attempt.", file=sys.stderr)
+        delay = run.get("retry_after")
+        if type(delay) is int and 0 <= delay <= MAX_RETRY_AFTER:
+            print(f"Retry-After {delay} seconds", file=sys.stderr)
+        guidance = operator_guidance(run["error_code"], run["stage"],
+                                     write_attempted=run["destination_write_attempted"])
+        if guidance:
+            print(guidance, file=sys.stderr)
         return 2 if run["error_code"] == "CLI_ARGUMENTS" else 1
     print(line)
     return 0

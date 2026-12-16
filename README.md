@@ -4,7 +4,9 @@ Ironhack AI Consulting & Integration Bootcamp · Project 1
 ## Problem and solution
 Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
 
-**Day 3 complete.** The operator delivered two synthetic exports to private Notion and recorded the two-piece tutor demonstration. The local receipts and SQLite finalizations were verified. The separate offline suite passed 385 tests, including 190 focused tests with injected transports. See the [Phase 6 evidence](evidence/day3-phase6.md).
+**Day 4 reliability checks complete.** The focused suite passed 104 tests and the full offline suite passed 398. See the [Day 4 reliability evidence](evidence/day4-reliability.md).
+
+**Day 3 live verification complete.** The operator delivered two synthetic exports to private Notion and recorded the two-piece tutor demonstration. The local receipts and SQLite finalizations were verified. See the [Phase 6 evidence](evidence/day3-phase6.md).
 
 ## Quick start
 
@@ -96,7 +98,9 @@ The evidence helper validates the approved request and atomically saves a pendin
 
 The live workflow runs both operator checks in an interactive terminal. The default mock simulates approval for its fake POST. A retryable rejection requires a new `RETRY` attestation after any server delay. An unparseable HTTP 429 Retry-After value yields `DESTINATION_UNCERTAIN` in the CLI and evidence and blocks replay in the registry.
 
-The workflow saves a validated receipt as `destination_outcome=confirmed` with local processing pending. It records overall success only after SQLite commits and the final evidence snapshot is saved. If local persistence fails after POST, the CLI reports failure and requires manual reconciliation by Design ID and Content Hash. An unfinished reservation blocks replay as uncertain. A committed success blocks replay as a duplicate even if the final evidence write fails.
+The workflow saves a validated receipt as `destination_outcome=confirmed` with local processing pending. It records overall success only after SQLite commits and the final evidence snapshot is saved. If Ctrl+C interrupts SQLite finalization after POST, it records a sanitized `DESTINATION_UNCERTAIN` failure when storage is available. If that write fails, the previous snapshot stays intact. In both cases the CLI reports failure, prints the run ID and requires manual reconciliation by Design ID and Content Hash. An unfinished reservation blocks replay as uncertain. A committed success blocks replay as a duplicate even if the final evidence write fails.
+
+**Pending evidence alone cannot prove that no POST occurred.** Its last saved `destination_write_attempted` flag can still be false if a write or interruption prevented the next snapshot. Keep the registry and all saved records intact during reconciliation.
 
 ## Offline mock delivery
 
@@ -145,7 +149,18 @@ $record.source.specifications.Count
 
 For each success, confirm `outcome=success`, `destination_outcome=confirmed`, and the expected row count. The `usage` object shows API-reported token counts when available. Open the receipt URL from the record privately. Compare the summary, all original rows, Design ID, Content Hash, and `Awaiting tailor review` status. Keep private page links, workspace identifiers, full records and credentials out of the tutor recording and public evidence. Use the sanitized CLI result for the recording.
 
-If privacy or delivery approval is declined, expect `OPERATOR_CANCELLED` and exit code 1. If configuration, validation, preflight or transformation fails before POST, inspect the reported stage and error and resolve the issue before another attempt. For `DESTINATION_UNCERTAIN` or any persistence failure after POST, stop and reconcile the destination manually by Design ID and Content Hash. Keep the registry and evidence intact. For an explicit rejection, review the error, wait any recorded Retry-After delay, and verify that no page exists before using the `RETRY` prompt on a new run. POST is never retried automatically.
+If privacy or delivery approval is declined, expect `OPERATOR_CANCELLED` and exit code 1. For other failures, use the stage, stable error code and next action printed by the CLI.
+
+| What the CLI reports | What to do |
+|---|---|
+| Invalid export | Check the file path or export a fresh handover from Atelier. |
+| Invalid summary or provider failure before POST | Check the model, access or Notion preflight as directed. Resolve the cause before starting a new run. |
+| `DUPLICATE` or `REVISION_REQUIRES_REVIEW` | Use the existing page for a duplicate. Compare the changed export with the existing page for a revision. |
+| Explicit Notion rejection | Wait the displayed Retry-After delay if present. Review the rejection and verify that no page exists before using the `RETRY` prompt. |
+| `DESTINATION_UNCERTAIN` or persistence failure after POST | Stop and reconcile privately by Design ID and Content Hash. Keep the registry and evidence intact. |
+| Storage failure before POST | Use the printed run ID for reference. Check local storage access while preserving the database. |
+
+POST is never retried automatically.
 
 ## Manual read-only Notion verification
 

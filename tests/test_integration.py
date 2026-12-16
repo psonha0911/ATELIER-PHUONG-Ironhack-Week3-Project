@@ -203,3 +203,30 @@ def test_unexpected_error_is_sanitized(monkeypatch: pytest.MonkeyPatch,
     error = capsys.readouterr().err
     assert "INTERNAL_ERROR" in error
     assert "private-value" not in error + json.dumps(record())
+
+
+@pytest.mark.parametrize("code,stage,expected", [
+    ("INPUT_MISSING_FIELD", "input", "Export a fresh handover"),
+    ("LLM_INVALID_JSON", "transformation", "No Notion page was submitted"),
+    ("DUPLICATE", "registry", "already submitted"),
+    ("REVISION_REQUIRES_REVIEW", "registry", "Review the existing page"),
+    ("DESTINATION_FAILED", "preflight", "Check the Notion connection"),
+    ("DESTINATION_FAILED", "delivery", "verify that no page exists"),
+    ("LLM_API_ERROR", "transformation", "Check OpenAI access"),
+    ("REGISTRY_FAILED", "registry", "Keep the SQLite registry intact"),
+])
+def test_cli_explains_safe_next_action(code, stage, expected, capsys):
+    run = integration.new_run("live")
+    run.update(error_code=code, stage=stage)
+    assert integration._report(run) == 1
+    message = capsys.readouterr().err
+    assert expected in message and f"error={code}" in message
+
+
+def test_cli_keeps_run_id_when_evidence_cannot_be_saved(monkeypatch, capsys):
+    run = integration.new_run("mock")
+    monkeypatch.setattr(integration, "prepare", Mock(side_effect=integration.EvidenceError("private-path")))
+    assert integration._report(run) == 1
+    error = capsys.readouterr().err
+    assert f"run_id={run['run_id']}" in error and "EVIDENCE_FAILED" in error
+    assert "Check local storage" in error and "private-path" not in error

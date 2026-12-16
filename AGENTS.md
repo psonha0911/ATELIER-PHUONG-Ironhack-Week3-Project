@@ -9,7 +9,7 @@ Integrate offline ATELIER PHUONG handover JSON with one private Notion data sour
 - Use delegated vest fallback only for label validation. Preserve original rows. For a selected vestCount with an unselected closure, project neutral button rows without inferring closure or total buttons.
 - `contracts/llm-prompt.txt`: sole runtime instruction text. `README.md`: status and commands.
 - `examples/`: inspect the relevant fixture; `evidence/`: consult only relevant checks.
-Read the full contract once, then only relevant sections. Do not repeat requirements in prompts or reread unchanged large files. Report conflicts. Day 1: documentation only until authorized.
+Read the full contract once, then only relevant sections. Do not repeat requirements in prompts or reread unchanged large files. Report conflicts.
 
 ## Implementation map
 - `src/input_validation.py`: load and strictly validate JSON; project selected rows.
@@ -17,7 +17,8 @@ Read the full contract once, then only relevant sections. Do not repeat requirem
 - `src/output_validation.py`: validate LLM result, build/validate Notion payload.
 - `src/notion_client.py`: preflight, create and validate receipt.
 - `src/registry.py`: persistent duplicate state (SQLite); `src/integration.py`: CLI orchestration.
-- `src/evidence.py`: sanitized run records if needed; `tests/`: focused pytest tests.
+- `src/confirmation.py` handles privacy attestation and delivery review. `src/operator_messages.py` provides safe next actions for stable error codes.
+- `src/evidence.py` persists sanitized request and outcome records. `tests/` contains offline pytest coverage.
 Use small functions, descriptive snake_case, type hints, explicit imports, pure helpers, concise docstrings and comments explaining why. Keep main flow linear; DRY without premature abstraction. No hidden I/O or global mutable state.
 
 ## Work method
@@ -26,11 +27,15 @@ Use small functions, descriptive snake_case, type hints, explicit imports, pure 
 3. Run targeted tests; run the full suite before milestones. Report files changed, commands/results, blocker and next action. For errors: symptom, smallest confirming check, cause, fix. Close milestones with a four-line learning note only when useful.
 4. Keep README status current. No unrelated cleanup or broad rewrites. Do not claim unrun tests passed.
 
-## Commands (planned; README has full list)
+## Commands
 Activate the `atelier_week3` Conda environment. `python -m pip check` · `python -m pytest -p no:cacheprovider -q` · `python -m src.integration examples/three-piece.json --mock`. The clean environment uses Python 3.14.6 and the five dependencies pinned in `requirements.txt`. Default mock; no I/O on import. No installs or Git writes without permission.
 
 ## Safety
-Never read, search, print, copy, modify or access real `.env`, secrets, environment dumps or customer data. Inspect `.env.example` only. User configures and executes live commands personally; never request pasted keys. No credential logging. Work in this repository only; do not touch the separate Atelier app. Invalid input/output must not reach Notion. Reserve before POST; uncertain delivery blocks replay. Follow contract retry and token limits; no hidden retries or AI repair loops.
+Never read, search, print, copy, modify or access real `.env`, secrets, environment dumps or customer data. Inspect `.env.example` only. The user configures and executes live commands personally. Never request pasted keys or log credentials. Work in this repository only and leave the separate Atelier app untouched.
+
+Validate input and check replay eligibility first. Live runs require operator privacy confirmation before provider calls. Preflight precedes transformation. Validate and show the proposed page for explicit approval. Persist approved request evidence and commit a SQLite reservation before POST. Both writes are mandatory. Invalid input or output must never reach Notion.
+
+Keep the registry and evidence intact if a POST outcome is uncertain or finalization is interrupted. Pending evidence alone cannot prove that no POST occurred, even if its last saved attempt flag is false. Use the run ID and reconcile privately by Design ID and Content Hash. Follow contracted retry and token limits. No automatic POST retries or AI repair loops.
 
 ## Definition of done
 Meet the acceptance table in `contracts.md`: both valid exports, all six mandatory failures, deterministic facts, one confirmed delivery, persistent duplicate handling, sanitized evidence, reproducible README, 5–7 minute demo and submitted repository link. Label mocks and illustrative examples honestly. Aim for live delivery; document blockers if safe mock is necessary.

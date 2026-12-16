@@ -175,11 +175,13 @@ def test_rejection_requires_new_operator_approval(flow):
     assert stored(run) == first
 
 
-def test_rate_limit_blocks_before_retry_prompt(flow):
+def test_rate_limit_blocks_before_retry_prompt(flow, capsys):
     _, notion, sdk, reader, _, run = flow
     notion.create_page.side_effect = DestinationError("DESTINATION_FAILED", "synthetic", 429, 60)
     submit(flow)
     assert stored(run)["retry_after"] == 60
+    assert integration._report(run, saved=True) == 1
+    assert "Retry-After 60 seconds" in capsys.readouterr().err
     with pytest.raises(RegistryError, match="DESTINATION_FAILED"):
         submit((*flow[:-1], evidence.new_run("live")))
     assert reader.call_count == 2
@@ -190,27 +192,38 @@ def test_rate_limit_blocks_before_retry_prompt(flow):
 @pytest.mark.parametrize("fault,state", [
     ("none", "success"), ("registry", "pending"), ("receipt_write", "pending"),
     ("final_write", "success"), ("combined", "pending"),
+    ("interrupt_registry", "pending"), ("interrupt_registry_and_evidence", "pending"),
+    ("interrupt_receipt_write", "pending"),
+    ("interrupt_final_write", "success"),
 ])
 def test_confirmed_receipt_and_local_finalization(flow, monkeypatch, capsys, fault, state):
     source, notion, sdk, _, _, run = flow
     replace = evidence.os.replace
     succeed = Registry.succeed
     replacements_after_post = 0
+    provisional = None
 
     def replace_evidence(temporary, path):
         nonlocal replacements_after_post
         if notion.create_page.called:
             replacements_after_post += 1
-            failure_at = {"receipt_write": 1, "final_write": 2, "combined": 2}.get(fault)
+            failure_at = {"receipt_write": 1, "final_write": 2, "combined": 2,
+                          "interrupt_receipt_write": 1, "interrupt_final_write": 2,
+                          "interrupt_registry_and_evidence": 2}.get(fault)
             if replacements_after_post == failure_at:
+                if fault in ("interrupt_receipt_write", "interrupt_final_write"):
+                    raise KeyboardInterrupt
                 raise OSError("synthetic filesystem diagnostic")
         replace(temporary, path)
 
     def finalize(registry, attempt, receipt):
+        nonlocal provisional
         provisional = stored(run)
         assert provisional["outcome"] == "pending"
         assert provisional["destination_outcome"] == "confirmed"
         assert provisional["receipt"] == receipt
+        if fault in ("interrupt_registry", "interrupt_registry_and_evidence"):
+            raise KeyboardInterrupt
         if fault in ("registry", "combined"):
             raise RegistryError("REGISTRY_FAILED")
         succeed(registry, attempt, receipt)
@@ -229,15 +242,23 @@ def test_confirmed_receipt_and_local_finalization(flow, monkeypatch, capsys, fau
     submit(flow)
     final = stored(run)
     assert (final["outcome"] == "success") is (fault == "none")
-    if fault != "receipt_write":
+    if fault not in ("receipt_write", "interrupt_receipt_write"):
         assert final["destination_outcome"] == "confirmed"
         assert final["receipt"]["url"] == "https://notion.so/demo"
+    if fault == "interrupt_registry":
+        assert final["outcome"] == "failed" and final["error_code"] == "DESTINATION_UNCERTAIN"
+        assert final["destination_write_attempted"] is True
+    if fault == "interrupt_registry_and_evidence":
+        assert replacements_after_post == 2 and final == provisional
+        assert run["error_code"] == "EVIDENCE_FAILED"
     assert integration._report(run, saved=True) == (0 if fault == "none" else 1)
     output = capsys.readouterr()
     if fault != "none":
         assert "destination=confirmed" in output.err
         assert "Design ID and Content Hash" in output.err
+        assert f"run_id={run['run_id']}" in output.err
         assert "outcome=success" not in output.err
+    assert not list(integration.RUNS.glob("*.tmp"))
     reopened = Registry(integration.RUNS.parent, "live", TARGET)
     with pytest.raises(RegistryError, match="DUPLICATE" if state == "success" else "DESTINATION_UNCERTAIN"):
         reopened.check(source)

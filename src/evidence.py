@@ -36,7 +36,7 @@ def prepare(path: Path, record: dict) -> None:
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary, path)
-    except (OSError, KeyError, TypeError, ValueError, RecursionError):
+    except (OSError, KeyError, TypeError, ValueError, RecursionError, KeyboardInterrupt):
         try:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
