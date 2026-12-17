@@ -1,252 +1,239 @@
-# ATELIER PHUONG — AI Tailor Handover
-Ironhack AI Consulting & Integration Bootcamp · Project 1
+# ATELIER PHUONG
 
-## Problem and solution
-Transfer bespoke suit consultations into a professional, traceable Notion dossier without retyping the garment specification. The existing offline Atelier app exports JSON. Python validates it, OpenAI summarizes explicit preferences, and Python preserves all original decisions and submits a page after operator review. Not a manufacturing authorization.
+*The Anatomy of Elegance.*
 
-**Day 4 reliability checks complete.** The focused suite passed 104 tests and the full offline suite passed 398. See the [Day 4 reliability evidence](evidence/day4-reliability.md).
+## AI-assisted handover for bespoke tailoring
 
-**Day 3 live verification complete.** The operator delivered two synthetic exports to private Notion and recorded the two-piece tutor demonstration. The local receipts and SQLite finalizations were verified. See the [Phase 6 evidence](evidence/day3-phase6.md).
+A digital suit consultation can record dozens of choices, from the cloth to the shape of the lapels. Copying these details into a tailor’s work brief takes repetitive effort and can drop a detail or make a suggested default look like a confirmed choice.
 
-**GUI Phase 5 live acceptance complete.** The operator delivered a fresh synthetic summer two-piece handover through the localhost GUI. The saved receipt matched the finalized SQLite entry, all 66 specifications were preserved, and re-uploading the same export returned `DUPLICATE` before provider calls. The GUI defaults to offline mock. The base requirements still reproduce the standalone Ironhack CLI. [GUI live acceptance evidence](evidence/gui-phase5.md)
+ATELIER PHUONG turns a consultation export into a **Notion tailor dossier**. The page starts with a consultation overview and a short advisory summary. It separates confirmed preferences, suggested defaults and decisions left to the tailor. The collapsible appendix keeps every original specification in export order, so the tailor can trace each choice back to the source.
 
-**Refined dossier accepted live.** The operator approved the GUI and the revised Notion presentation after delivering a synthetic black double-breasted evening suit with all 63 specifications intact. The refined dossier opens with a selected-only consultation overview and the advisory summary, followed by counted decision groups, tailoring-section tables and collapsible original records. The CLI shows the exact proposed Markdown, and the GUI renders the same proposal before approval. [Refinement evidence](evidence/dossier-refinement.md)
+This workflow is intended for bespoke tailoring businesses, made-to-measure brands, luxury retailers offering personalized garments and teams building digital garment configurators. The project demonstrates that a validated export can reach Notion with all specifications intact and that repeat submissions are blocked. Reduced retyping and clearer handovers are potential business benefits. Time saved, adoption and financial impact have yet to be measured.
 
-## Quick start
+[See the live walkthrough](#from-consultation-to-notion) · [See the verified results](#verified-results) · [Try the offline demo](#1-get-the-project) · [Read the technical documentation](#want-to-go-deeper-technical-documentation)
 
-From the repository root in a Conda-enabled shell, create the environment and run the synthetic mock. The mock requires no credentials or provider calls. If the environment already exists, skip creation and installation.
+![Original Atelier configurator comparing twin vents, a centre vent and no vent on the back of a jacket](evidence/screenshots/atelier-suit-configuration.png)
 
-```bash
-conda create --name atelier_week3 python=3.14.6 pip
-conda activate atelier_week3
-python -m pip install -r requirements.txt
-python -m pip check
-python -m src.integration examples/three-piece.json
-```
+*The original Atelier configurator, shown with a different example design from the charcoal Prince of Wales handover below.*
 
-The first mock submission reports `outcome=success` and `rows=78`. A repeat in the same mock registry returns `DUPLICATE`. Run the full offline suite with `python -m pytest -p no:cacheprovider -q`. Default discovery starts in `tests/` and skips the local `runtime/` tree. The browser-interface tests require the optional Streamlit dependency and skip in the CLI-only environment. In the managed Windows shell, pytest needed a writable temporary root for test fixtures. See the [verification commands](evidence/gui-phase2.md#pre-commit-review).
+## From consultation to Notion
 
-## Optional offline GUI
+~~~mermaid
+flowchart TD
+    A["Atelier configurator exports JSON"] --> B["Python validates the export and checks for duplicates"]
+    B --> C["Operator confirms synthetic data is safe to share"]
+    C --> D["Python checks the private Notion destination"]
+    D --> E["Python selects only confirmed preferences"]
+    E --> F["OpenAI generates the advisory summary"]
+    F --> G["Python validates the summary and builds the dossier"]
+    B -->|"Original specifications"| G
+    G --> H["Operator reviews and approves the exact proposal"]
+    H --> I["Python saves evidence and reserves the delivery in SQLite"]
+    I --> J["Notion creates one page"]
+    J --> K["Python validates the receipt and records the outcome"]
+~~~
 
-From the repository root in `atelier_week3`, install the optional dependencies and launch the app.
+**In this handover, only the advisory summary uses AI.** Python checks the input, keeps the original decisions and builds the same dossier from the same data and summary. The operator checks the advisory wording against the source before delivery. The dossier supports tailor review. Physical measurements and fitting still require professional confirmation.
 
-```powershell
-conda activate atelier_week3
+| Before | In the refined dossier |
+|---|---|
+| Jacket / How should the jacket close? (breast) → Single-breasted [single] | **Jacket closure** → Single-breasted. The full record is in the technical appendix. |
+
+### The delivered dossier
+
+![Live Notion dossier showing Awaiting tailor review, the consultation overview and the labeled AI advisory summary](evidence/screenshots/notion-refined-overview.png)
+
+*The charcoal Prince of Wales three-piece dossier in Notion. The consultation table comes from the export. OpenAI wrote the advisory paragraph beneath it.*
+
+<details>
+<summary>See the live upload, review and delivery</summary>
+
+**Upload and inspect.** The GUI validates the export and checks for duplicates. The operator confirms the data is synthetic before generation.
+
+![Live upload inspection showing 78 specifications, 26 selected, 51 suggested and one delegated, with the synthetic-data confirmation checked](evidence/screenshots/gui-live-upload-inspection.png)
+
+**Review and approve.** The operator compares the AI advisory summary with the original specifications and separately approves the exact Notion proposal.
+
+![Live dossier preview showing the advisory summary, selected specification tables and separate delivery approval](evidence/screenshots/gui-live-dossier-review.png)
+
+[Open the full-size review screenshot](evidence/screenshots/gui-live-dossier-review.png)
+
+**Confirm delivery.** The GUI shows a validated live receipt, 78/78 preserved specifications and **Awaiting tailor review**.
+
+![Successful live delivery with a validated Notion receipt, 78 of 78 specifications preserved and the recorded OpenAI metrics](evidence/screenshots/gui-live-delivery-success.png)
+
+</details>
+
+<details>
+<summary>See the Notion specification tables and technical traceability</summary>
+
+![Notion tables grouping the 26 selected preferences by consultation, cloth, jacket, lapels and finishing](evidence/screenshots/notion-refined-specifications.png)
+
+*The selected preferences use native Notion tables and concise tailoring labels.*
+
+![Notion delegated jacket construction decision, collapsed original-records section for 78 specifications and expanded technical traceability with identifiers blurred](evidence/screenshots/notion-refined-technical-appendix.png)
+
+*The original-records section is collapsed. Technical traceability is expanded, with private values blurred.*
+
+</details>
+
+## Verified results
+
+**490 offline tests passed.** The pinned catalog has 84 supported field definitions. The credential-free mock uses simulated responses and a simulated receipt. **Five live deliveries** used real OpenAI and Notion calls: two CLI and three GUI, with **351/351 original specifications preserved**. Each receipt matched a finalized SQLite entry at **Awaiting tailor review**.
+
+| Live delivery | Layout | Specifications | OpenAI tokens in / out / total | OpenAI request | Compact JSON original → projected | Byte reduction |
+|---|---|---:|---:|---:|---:|---:|
+| CLI three-piece technical acceptance | Original | 78 | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 bytes | 90.75% |
+| CLI two-piece tutor demonstration | Original | 66 | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 bytes | 89.93% |
+| GUI summer two-piece acceptance | Original | 66 | 613 / 216 / 829 | 4.01 s | 10,041 → 1,923 bytes | 80.85% |
+| GUI black double-breasted evening suit | Refined | 63 | 622 / 299 / 921 | 3.97 s | 9,642 → 1,919 bytes | 80.10% |
+| GUI charcoal Prince of Wales three-piece suit | Refined | 78 | 732 / 340 / 1,072 | 4.94 s | 11,908 → 2,415 bytes | 79.72% |
+
+All five runs returned `gpt-6-luna`. The operator approved the GUI and native Notion presentation in the first refined-layout run and reported that all 12 acceptance checks passed. The latest run preserved all **78** rows in order: 26 selected preferences, 51 suggested defaults and one delegated decision. Its repeat upload was rejected before either provider was called. [CLI live records](evidence/day3-phase6.md#verified-live-results) · [Original GUI live record](evidence/gui-phase5.md) · [First refined dossier acceptance](evidence/dossier-refinement.md#live-acceptance) · [Latest live verification](evidence/submission-closeout.md#latest-live-verification)
+
+JSON is the structured text used to carry the consultation data. The observed **79.72–90.75%** byte reduction compares the full export with the smaller selection sent for summarization, using compact UTF-8 JSON for both. It excludes the prompt and response schema. API-reported tokens and OpenAI request latency were measured separately. Token, cost and end-to-end time savings were unmeasured.
+
+## Try it without credentials
+
+Start with the browser demo. **Offline mock** simulates OpenAI and Notion on your computer, so you need no accounts or credentials and no real Notion page is created. The included sample files let you try the workflow without access to the original Atelier app.
+
+### 1. Get the project
+
+1. Install Miniconda or Anaconda to manage Python. The tested Python version is **3.14.6**. For the clone option you also need Git.
+2. On the [GitHub project page](https://github.com/psonha0911/ATELIER-PHUONG-Ironhack-Week3-Project), choose **Code → Download ZIP**, then extract it. Open the extracted folder containing `README.md`, `requirements.txt` and `examples/`. Alternatively, open a terminal and clone the project:
+
+   ~~~sh
+   git clone https://github.com/psonha0911/ATELIER-PHUONG-Ironhack-Week3-Project.git
+   cd ATELIER-PHUONG-Ironhack-Week3-Project
+   ~~~
+
+3. Use a Conda-enabled terminal. On Windows, open **Anaconda PowerShell Prompt** or **Anaconda Prompt**, then use `cd "path-to-the-extracted-folder"` with your folder’s actual path if you downloaded a ZIP. Run `dir` to check that `README.md` is visible. On macOS or Linux, use a Conda-enabled Terminal and `ls`. Windows users can run Git commands in Git Bash, then switch to a Conda-enabled prompt for Python setup if Git Bash cannot activate Conda.
+
+### 2. Install and start the browser interface
+
+A Conda environment is a separate copy of Python and its dependencies. Use a new environment so the project’s versions do not interfere with other applications. A requirements file lists the package versions to install. Initial downloads need internet access. The demo itself runs locally.
+
+~~~sh
+conda create --name atelier-gui python=3.14.6 pip
+conda activate atelier-gui
+python --version
 python -m pip install -r requirements-gui.txt
 python -m pip check
 python -m streamlit run src/gui.py
-```
+~~~
 
-Open [the local workspace](http://127.0.0.1:8501). Drop or browse for one synthetic Atelier JSON export up to 256 KiB. Streamlit's uploader displays a 1 MB transport limit. The application still enforces the 256 KiB export limit.
+Confirm the Python version and look for `No broken requirements found`. Streamlit serves the interface from your machine. Open [http://127.0.0.1:8501](http://127.0.0.1:8501) in your browser. This local address is only reachable on your own computer. Leave the terminal running while you use the app.
 
-Review the consultation overview, specification counts and separate validation and duplicate checks. Select **Generate advisory summary** to create a simulated proposal. Review the advisory text, selected preferences, suggested defaults and delegated decisions. The exact proposed Markdown and copyable traceability are available in collapsed technical sections. The delivery checkbox approves the dossier only. Suggested defaults remain unapproved by the customer. Select **Deliver to Notion (mock)** within 10 minutes.
+### 3. Try a simulated handover
 
-The result shows preserved specifications, the validated simulated receipt and a comparison of the measured compact JSON byte sizes. No real Notion page is created. The run ID is under **Technical traceability**. Model name, token counts and provider latency are unavailable in mock mode.
+1. Leave **Offline mock** selected. Upload `examples/three-piece.json` with **Browse files** or drag it into the upload area. The demo should show 78 specifications, valid input and successful duplicate eligibility. The application accepts one file up to 256 KiB even though the uploader displays a 1 MB transport limit.
+2. Select **Generate advisory summary**. Read the simulated summary and the three decision groups. Open the original records and **Full proposed Notion dossier** to inspect the exact proposed Markdown.
+3. Check **I reviewed the exact proposal and all original specifications**, then select **Deliver to Notion (mock)** within 10 minutes.
+4. Expect **Simulated delivery complete**, a validated mock receipt and **78/78** preserved specifications. This run has no real model, token count or OpenAI latency.
+5. To see the duplicate safeguard, select **Start new handover** and upload the same file. For a different valid handover, use `examples/two-piece.json` (66 specifications). For a rejection example, upload `examples/input_invalid_missing_id.json`.
+6. To stop the app, press **Ctrl+C** in the terminal running Streamlit.
 
-One browser tab owns the draft. A refreshed or restarted session may offer **Start fresh in this tab**, which invalidates the earlier proposal. Changing the upload, execution mode or configured destination clears approval. **Start new handover** preserves evidence and duplicate protection. The GUI and CLI share the repository mock registry, so a fixture previously delivered through either entry point may already be a duplicate. The standard launch leaves live unavailable. The server binds to loopback with CORS and XSRF protections and assumes one local operator. See the [Phase 3 evidence](evidence/gui-phase3.md) for the mock browser checks.
+## Command-line quick start
 
-## GUI live verification — operator only, Phase 5
+The command-line interface (CLI) runs directly in a terminal and uses only the base dependencies. Start in the project folder. Use a separate environment if you want to test the CLI without Streamlit.
 
-1. Privately configure the same Notion and OpenAI settings described in [Controlled live verification](#controlled-live-verification). Use the configured private Notion data source and leave `OPENAI_MODEL` unset or set it to `gpt-6-luna`. Keep the existing live registry intact.
-2. Stop any running GUI process. From the repository root in `atelier_week3`, opt in and launch the localhost app.
-
-   ```powershell
-   $env:ATELIER_GUI_LIVE = '1'
-   python -m streamlit run src/gui.py
-   ```
-
-3. Open [the local workspace](http://127.0.0.1:8501) and select **Live**. For a new delivery, upload a newly generated synthetic Atelier export with its original, unused Design ID. Previously delivered files can be used to verify `DUPLICATE` before either provider request.
-4. Inspect the entire validated export and the configured destination ID. Attest that the export is synthetic and safe to share with both providers. Select **Generate advisory summary**. The app runs Notion preflight before requesting an OpenAI summary.
-5. Review the validated AI advisory summary, the exact proposed dossier and every original specification. Confirm the dossier and select **Deliver to Notion (live)** within 10 minutes. Success displays the validated Notion link, review status, row count and provider metrics when reported. Inspect the delivered page privately and use the run ID under **Technical traceability** to match it to the saved run evidence.
-6. Confirm persistent duplicate protection by uploading the same file again. If delivery is uncertain or Notion confirms delivery while local finalization is incomplete, stop and reconcile privately by Design ID and Content Hash. Keep the live registry and evidence for the run. The GUI blocks replays after explicit rejections. The CLI retains the deliberate `RETRY` flow for eligible rejections.
-7. Keep private page addresses, destination IDs, credentials and full run records out of public evidence. Stop the GUI and clear the opt-in with `Remove-Item Env:ATELIER_GUI_LIVE` before restarting in mock-only mode.
-
-Concurrent CLI and GUI preparation can make separate OpenAI requests before either reaches the delivery reservation. The shared SQLite registry allows only one pending reservation for the same design and destination.
-
-## Verified live results
-
-| Execution | Dossier layout | Specifications | Returned model | Tokens in / out / total | OpenAI latency | JSON bytes original → projected | Byte reduction |
-|---|---|---:|---|---:|---:|---:|---:|
-| CLI three-piece technical acceptance | Original | 78 | `gpt-6-luna` | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 | 90.75% |
-| CLI two-piece tutor demonstration | Original | 66 | `gpt-6-luna` | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 | 89.93% |
-| GUI summer two-piece acceptance | Original | 66 | `gpt-6-luna` | 613 / 216 / 829 | 4.01 s | 10,041 → 1,923 | 80.85% |
-| GUI black double-breasted evening suit acceptance | Refined | 63 | `gpt-6-luna` | 622 / 299 / 921 | 3.97 s | 9,642 → 1,919 | 80.10% |
-
-All four receipts match finalized entries in the shared live registry and recorded `Awaiting tailor review`. The refined dossier preserved 21 selected preferences, 41 suggested defaults and one delegated decision. The re-upload was rejected at the registry check before Notion preflight, OpenAI transformation or POST. [CLI live evidence](evidence/day3-phase6.md#verified-live-results) · [Original GUI live evidence](evidence/gui-phase5.md) · [Refined dossier live evidence](evidence/dossier-refinement.md#live-acceptance)
-
-The table reports actual live measurements. Byte reduction compares the full and projected compact UTF-8 JSON sizes. The token figures are separate API-reported usage, and no token or cost savings were measured.
-
-The operator passed all 12 live acceptance checks and visually approved the GUI, native Notion presentation, technical appendix and corrected labels. Separately, the final offline suite passed **490 tests in 8.79 seconds** in `atelier_week3`, and `pip check` passed. [Visual acceptance and offline verification](evidence/dossier-refinement.md#live-acceptance)
-
-## Validate one export offline
-
-From the repository root, run this example without credentials.
-
-```bash
+~~~sh
+conda create --name atelier-cli python=3.14.6 pip
+conda activate atelier-cli
+python -m pip install -r requirements.txt
+python -m pip check
 python -m src.integration examples/three-piece.json --validate-only
-```
-
-Expected output includes `outcome=success rows=78`. Use `examples/two-piece.json` for the 66-row export. Call `load_handover(path)` for all file, schema, catalog and scope checks. It returns a Pydantic model whose `model_dump()` preserves the parsed input. Rejected inputs raise `InputError` with a stable `code` and a short diagnostic.
-
-The [upstream catalog](contracts/atelier-handover-catalog-339c382.json) supplies all runtime field and option mappings. Each label must match its ordered ID exactly. Three-piece exports require both `vest` and `vestCount`. When closure is delegated, the exporter’s fallback only validates the label. The closure remains undecided.
-
-`handover.neutral_button_rows` exposes the catalog row count separately from the original JSON. It is `None` for an absent or delegated count. `selected_preferences()` uses it only for a selected count with an unselected closure. Suggested or delegated closures cannot establish a customer's chosen closure or total buttons.
-
-## Offline summary validation
-
-`selected_preferences(handover)` projects only selected field IDs, field labels and ordered option labels. It rejects compact JSON over 32 KiB UTF-8. The three-piece example projects 12 of 78 rows and the two-piece example projects 11 of 66. The original rows remain authoritative.
-
-Use `parse_summary_json(text, handover)` for raw JSON or `validate_summary(result, handover)` for a decoded object. Both return a validated `Summary` or raise `SummaryError` with a stable `code`. The mock exercises the raw JSON path. Payload construction rechecks the result and escapes Markdown during rendering. Reference checks cannot prove the accuracy of the prose.
-
-## OpenAI transformation (offline tests)
-
-`src/llm_transform.py` exposes `transform(source, client, *, model=DEFAULT_MODEL)` for a validated handover and a dedicated, injected synchronous OpenAI client. Live execution constructs this client after successful Notion preflight.
-
-The wrapper reads `contracts/llm-prompt.txt` unchanged and sends the compact selected preferences as input. It requests the strict two-field schema generated from `Summary`, then independently validates the returned JSON. Each eligible invocation makes one Responses request with a 32 KiB input data limit, a 600-token output cap, a 30-second SDK timeout and zero retries. It omits temperature pending model-specific support verification. Failures stop the transformation without a fallback or repair call.
-
-The wrapper sets `store=False` and disables HTTP redirects to prevent a second POST. The pinned SDK shares its underlying HTTP client across copies. Disabling redirects through the SDK’s internal `_client` attribute therefore also affects the caller’s client. Recheck this behavior when upgrading the SDK. The timeout applies to individual HTTP operations. Malformed HTTP response JSON or encoding yields `LLM_INVALID_RESPONSE` with elapsed time.
-
-The return value contains a validated summary and metrics. Metrics include the returned model and response ID, reported input/output/total tokens, elapsed seconds and compact source/projected UTF-8 byte counts. Identifiers outside the local format and missing or invalid token counts become null. Valid zero counts are preserved. Usage is null when no valid count is available. `TransformError` exposes a safe code and available metrics even for rejected output. The wrapper writes no run records.
-
-Run the offline SDK tests from the repository root with `python -B -m pytest -p no:cacheprovider -q tests/test_llm_transform.py`.
-
-## Notion destination (offline tests)
-
-Run the focused tests from the repository root. No configuration or credentials are needed.
-
-```bash
-python -m pytest -p no:cacheprovider -q tests/test_output_validation.py tests/test_notion_client.py
-```
-
-1. `build_payload()` uses a validated handover, a mock summary with selected field references and a destination UUID. It keeps all original rows in their decision groups. The canonical SHA-256 hash excludes the design ID and summary.
-2. `NotionClient.preflight()` checks the data source ID, exact four-property schema and review status option via GET. It permits one transient retry with jitter and honors numeric Retry-After delays up to 10 seconds. Authentication and schema failures stop immediately.
-3. Live page creation requires explicit write opt-in and a successful preflight on the same client. Both live and mock creation require confirmation and reservation and revalidate the payload immediately before one POST attempt. Requests use API version `2026-12-01`, 5/30-second connect/read timeouts and disabled redirects.
-4. Only a matching HTTP 200 page receipt counts as success. Explicit rejection raises `DESTINATION_FAILED` with the HTTP status and any numeric 429 delay. Timeouts, conflicts, 5xx responses and invalid receipts raise `DESTINATION_UNCERTAIN`. Never automatically retry a write. Reconcile an uncertain outcome by Design ID before taking further action.
-
-The submission workflow runs preflight before transformation. It saves approved request evidence and reserves the submission before delivery. Receipt URLs with malformed percent escapes or invalid Unicode produce `DESTINATION_UNCERTAIN`. Standalone Markdown separators are escaped as literal text while ordinary hyphenated words remain unchanged.
-
-## Persistent duplicate protection
-
-`Registry(directory, mode, target)` takes a private storage directory, execution mode and Notion data source UUID. Mock delivery uses `runtime/registry-mock.sqlite3` and live delivery uses `runtime/registry-live.sqlite3`. Keep both local and intact. Tests use temporary directories with synthetic data.
-
-- Call `check(source)` before preflight or generation. It checks the canonical content hash for the mode, destination and design UUID. A successful match raises `DUPLICATE`. Changed content requires `REVISION_REQUIRES_REVIEW`.
-- After operator review and evidence preparation, `reserve(source)` checks again under a SQLite write lock. Only a committed pending reservation returns an attempt ID. A registry error must stop delivery.
-- Use `succeed(attempt, receipt)` with the validated Notion receipt or `record_error(attempt, error)` with a POST failure. Pending and uncertain deliveries block replay across restarts. Reconcile them manually by Design ID and Content Hash.
-- Only an explicit rejection can be retried. The caller must pass a `RetryApproval` for that failed attempt to both checks after reviewing the rejection, verifying no page exists and approving the retry. A missing HTTP 429 Retry-After header imposes no delay. Numeric seconds, including zero and values with leading zeros, are recorded and the deadline survives restart. A supplied value the client cannot safely parse blocks replay and requires manual reconciliation. The registry retains previous attempts and never automatically resubmits.
-
-Run `python -B -m pytest -p no:cacheprovider -q tests/test_registry.py` from the repository root. Protection assumes one operator, a reliable system clock and the same intact local database. It cannot recover lost state or independently verify an operator’s answers.
-
-## Operator confirmation and local evidence
-
-The standalone privacy check displays the full validated export for inspection before any provider call. The operator types `SYNTHETIC` to attest that the export, including option labels, is synthetic and safe to share with OpenAI and Notion. The delivery review displays the validated page with the advisory summary and all original rows, then requires `DELIVER` for the displayed destination. Other responses, end of input and Ctrl+C cancel the respective confirmation.
-
-The evidence helper validates the approved request and atomically saves a pending snapshot. It uses a flushed temporary file in the same directory and then replaces the run file. It records cancellation, sanitized destination failures and validated receipt fields. Stored receipt URLs omit query strings and fragments and retain the page path. On a failed write or replacement it reports `EVIDENCE_FAILED` and preserves any previously saved snapshot. Keep run records under ignored `runtime/`.
-
-The live workflow runs both operator checks in an interactive terminal. A proposed page can be approved for 10 minutes after preparation. If the review expires, start a fresh run and review the new proposal. The default mock simulates approval for its fake POST. A retryable rejection requires a new `RETRY` attestation after any server delay. An unparseable HTTP 429 Retry-After value yields `DESTINATION_UNCERTAIN` in the CLI and evidence and blocks replay in the registry.
-
-The workflow saves a validated receipt as `destination_outcome=confirmed` with local processing pending. It records overall success only after SQLite commits and the final evidence snapshot is saved. The CLI reports the workflow outcome without rewriting its evidence. If Ctrl+C interrupts SQLite finalization after POST, the workflow records a sanitized `DESTINATION_UNCERTAIN` failure when storage is available. If that write fails, the previous snapshot stays intact. In both cases the CLI reports failure, prints the run ID and requires manual reconciliation by Design ID and Content Hash. An unfinished reservation blocks replay as uncertain. A committed success blocks replay as a duplicate even if the final evidence write fails.
-
-**Pending evidence alone cannot prove that no POST occurred.** Its last saved `destination_write_attempted` flag can still be false if a write or interruption prevented the next snapshot. Keep the registry and all saved records intact during reconciliation.
-
-## Offline mock delivery
-
-```bash
-python -m src.integration --help
-python -m src.integration examples/three-piece.json
+python -m src.integration examples/input_invalid_missing_id.json --validate-only
+python -m src.integration examples/input_invalid_type.json --validate-only
 python -m src.integration examples/two-piece.json --mock
-```
+python -m pytest -p no:cacheprovider -q
+~~~
 
-Mock is the default. Both offline modes skip configuration and network access. The mock uses an in-memory Notion transport, the illustrative summary and receipt for the original three-piece export, and a deterministic summary of the required selections for other valid exports. A mock success creates no real page.
+- The first validation succeeds with 78 rows. Each invalid sample is deliberately rejected with exit code 1. One is missing the required design ID (`INPUT_MISSING_FIELD`). The other has the wrong type for the schema version (`INPUT_INVALID_TYPE`).
+- The first mock delivery of the two-piece export succeeds with 66 rows. CLI mock delivery simulates approval. A second delivery of the same export reports `DUPLICATE`. The GUI and CLI share mock history in the same project folder. If you already delivered that sample in the GUI, read the duplicate result or use the other unused sample. Keep the registry intact.
+- Test discovery is limited to `tests/`. Run the same pytest command in the GUI environment for the full suite. Streamlit tests skip in the CLI-only environment. On a restricted Windows shell, add `--basetemp .pytest_cache/local-tests` to give pytest a disposable work directory.
 
-Modes are mutually exclusive. Exit codes are 0 for success, 1 for failure or cancellation and 2 for invalid arguments. Each run saves a local record under `runtime/runs/` when storage is available. Successful mocks include the original rows and hash, selected data, mock result, payload and receipt. A write attempt in mock mode means a call to the fake transport. Running the same export again returns `DUPLICATE` before preflight or summary generation. Use the other supplied export for a second distinct delivery.
+## Optional live integration
 
-## Controlled live verification
+Live mode makes real requests and may incur API charges. Use one private Notion destination and synthetic data within the approved scope. Start in the environment you installed above.
 
-Use an interactive PowerShell terminal from the repository root. Set `NOTION_TOKEN`, `NOTION_DATA_SOURCE_ID`, and `OPENAI_API_KEY` privately in the process environment or the local configuration file described below. Keep `OPENAI_MODEL=gpt-6-luna` or leave that setting unset. The live wrapper uses the direct OpenAI endpoint and rejects SDK custom headers.
+### Controlled live verification
 
-Run the technical acceptance first.
+1. Use an OpenAI API account with billing enabled and access to `gpt-6-luna` with strict structured Responses output. Access depends on the account. The application stops if the configured model is unavailable. It never substitutes another model automatically.
+2. Create a private Notion database with one data source. Give an internal connection read and insert content access to that database. Use the **data source ID** (the underlying table’s ID). The case-sensitive fields are **Name** (title), **Design ID** (text), **Content Hash** (text), and **Status** (select with **Awaiting tailor review**).
+3. In the project folder, copy [the configuration template](.env.example) to a file named `.env` and fill it in privately using the names below. You can also use single-line process environment values, which take precedence when nonempty. Keep the file local and out of Git.
 
-```powershell
-conda activate atelier_week3
-python -m src.integration examples/three-piece.json --live
-$LASTEXITCODE
-```
+   ~~~dotenv
+   OPENAI_API_KEY=<your OpenAI API key>
+   OPENAI_MODEL=gpt-6-luna
+   NOTION_TOKEN=<your internal connection token>
+   NOTION_DATA_SOURCE_ID=<your private Notion data source ID>
+   ~~~
 
-Inspect the full export and type `SYNTHETIC` only if it is synthetic and safe to share with both providers. Review the advisory summary against every original row, including suggestions and delegated items, then type `DELIVER` only if the page and destination are correct. On success, expect exit code 0 and `mode=live stage=complete outcome=success destination=confirmed rows=78 run_id=<uuid>`.
+4. Run `python -m src.integration --check-destination` for a read-only Notion check. It uses no source file or OpenAI key. Expect `mode=check-destination stage=preflight outcome=success`. Use a fresh synthetic export with its original, unused Design ID for a live delivery. The supplied synthetic samples are suitable for a new destination if neither has been delivered there. Use `python -m src.integration examples/three-piece.json --live` in an interactive terminal for the CLI. Type `SYNTHETIC` only after inspecting the full export and `DELIVER` only after reviewing the exact page and target. Other responses cancel.
 
-After confirming the first page privately, run the tutor demonstration with the other export from the same repository and against the same target.
+### GUI live verification — operator only, Phase 5
 
-```powershell
-python -m src.integration examples/two-piece.json --live
-$LASTEXITCODE
-```
+Stop any running GUI process. In the GUI environment, set the server’s opt-in variable and launch the app. In **Windows PowerShell** use:
 
-Use the same two confirmations. Expect exit code 0 and the same success fields with `rows=66` and a new run ID. The three-piece and two-piece design IDs are distinct. Keep `runtime/registry-live.sqlite3` intact between runs. Repeating a successful export against the same target yields `DUPLICATE` before either provider is called.
+~~~powershell
+$env:ATELIER_GUI_LIVE = '1'
+python -m streamlit run src/gui.py
+~~~
 
-After each run, inspect only its local record. Paste the printed run ID at the prompt.
+In **Git Bash, macOS or Linux Bash** use:
 
-```powershell
-$runId = [guid](Read-Host 'Run ID from the CLI')
-$record = Get-Content -LiteralPath "runtime/runs/$runId.json" -Raw | ConvertFrom-Json
-$record | Select-Object mode, stage, outcome, destination_outcome, error_code, destination_write_attempted, model, elapsed_seconds
-$record.usage
-$record.source.specifications.Count
-```
+~~~bash
+ATELIER_GUI_LIVE=1 python -m streamlit run src/gui.py
+~~~
 
-For each success, confirm `outcome=success`, `destination_outcome=confirmed`, and the expected row count. The `usage` object shows API-reported token counts when available. Open the receipt URL from the record privately. Compare the summary, all original rows, Design ID, Content Hash, and `Awaiting tailor review` status. Keep private page links, workspace identifiers, full records and credentials out of the tutor recording and public evidence. Use the sanitized CLI result for the recording.
+1. Open the local interface, select **Live**, and upload a fresh synthetic export. Inspect the full source and the destination, confirm the data is safe to send and select **Generate advisory summary**. The app checks Notion before requesting the summary.
+2. Review the summary against the source and inspect the exact proposal. Approve separately and select **Deliver to Notion (live)** within 10 minutes. A refreshed session, changed upload or expired review needs a fresh review.
+3. On success, open the validated receipt link privately. Compare the page, original rows and **Awaiting tailor review** status. Use the run ID under **Technical traceability** to find that run’s private record in `runtime/runs/`. Confirm `outcome=success` and `destination_outcome=confirmed`. Re-upload the identical export to see `DUPLICATE` before any provider request.
+4. Stop the GUI with **Ctrl+C**. In the PowerShell terminal that set the opt-in, run `Remove-Item Env:ATELIER_GUI_LIVE` before starting mock-only mode again. The Bash form sets the opt-in for that command only.
 
-If privacy or delivery approval is declined, expect `OPERATOR_CANCELLED` and exit code 1. For other failures, use the stage, stable error code and next action printed by the CLI.
+Keep the registry and evidence intact. If delivery is uncertain or finalization fails after POST, stop and reconcile privately using Design ID and Content Hash. A pending record can still show that no write was attempted even if the request reached Notion. Never replay an uncertain write. After a definite rejection, only the CLI offers a deliberate `RETRY` flow for eligible failures after review, any required delay and confirmation that no page exists.
 
-| What the CLI reports | What to do |
+## Troubleshooting
+
+| What you see | What to check |
 |---|---|
-| Invalid export | Check the file path or export a fresh handover from Atelier. |
-| Invalid summary or provider failure before POST | Check the model, access or Notion preflight as directed. Resolve the cause before starting a new run. |
-| `DUPLICATE` or `REVISION_REQUIRES_REVIEW` | Use the existing page for a duplicate. Compare the changed export with the existing page for a revision. |
-| Explicit Notion rejection | Wait the displayed Retry-After delay if present. Review the rejection and verify that no page exists before using the `RETRY` prompt. |
-| `DESTINATION_UNCERTAIN` or persistence failure after POST | Stop and reconcile privately by Design ID and Content Hash. Keep the registry and evidence intact. |
-| Storage failure before POST | Use the printed run ID for reference. Check local storage access while preserving the database. |
+| `python` or `conda` is not recognized | Open a Conda-enabled prompt, activate the environment and run `python --version`. If Conda is absent, install Miniconda or Anaconda first. |
+| Missing requirements file, `No module named src` or missing package | Move to the folder containing `README.md` and `src/`. Activate the right environment, install its requirements file and rerun `python -m pip check`. |
+| Shell rejects `$env:…` or `VAR=1 command` | Use the PowerShell or Bash form shown above for your terminal. |
+| Terminal stays busy or the page does not open | A running server occupies that terminal. Use the local URL it prints. If the port is busy, stop the other server you started or add `--server.port 8502` and use that port. |
+| Invalid JSON, missing fields or unsupported option values | Use an untouched sample or re-export from the supported Atelier catalog. Read the error code. Labels and option IDs must match the pinned catalog. |
+| `DUPLICATE` or `REVISION_REQUIRES_REVIEW` | Use the existing page for an identical export. Compare a changed export with the existing page before proceeding. Keep the registry. |
+| Missing credentials or Notion preflight fails | Check the local settings, connection access, data source ID and exact properties. Use the read-only destination check. |
+| Approval expired, or an API request failed before delivery | Prepare a fresh review after resolving the reported cause. A confirmed rejection or uncertain write follows the reconciliation rules above. |
+| `DESTINATION_UNCERTAIN` or local finalization failed after POST | Stop. Preserve the registry and evidence and reconcile privately before any further attempt. |
 
-POST is never retried automatically.
+<details>
+<summary>See the demonstrated invalid input and duplicate rejection</summary>
 
-## Manual read-only Notion verification
+![GUI validation error INPUT_MISSING_FIELD for the supplied sample without a Design ID](evidence/screenshots/gui-invalid-input.png)
 
-The private Notion database `ATELIER PHUONG — Tailor Handover` requires Name (title), Design ID (text), Content Hash (text), Status (select: Awaiting tailor review). Share only this database with an internal connection with read/insert capabilities. Use its **data source ID**. Copy `.env.example` to `.env` manually and enter credentials privately when needed. Never commit or paste secrets. See the destination contract for the pinned API version and schema.
+*The missing Design ID stops the export at input validation.*
 
-Only the operator should run this check. Set `NOTION_TOKEN` and `NOTION_DATA_SOURCE_ID` privately using single-line values in the repository's local configuration file or process environment. Nonempty environment variables take precedence. No OpenAI key or source file is needed.
+![GUI showing that the charcoal three-piece export passed validation but was blocked with DUPLICATE](evidence/screenshots/gui-duplicate-rejection.png)
 
-From the repository root in a Conda-enabled PowerShell session, run the following commands.
+*The repeated export is valid. The registry blocks it before any provider request and directs the operator to the existing page.*
 
-```powershell
-conda activate atelier_week3
-python -m src.integration --check-destination
-$LASTEXITCODE
-```
+</details>
 
-Expect `mode=check-destination stage=preflight outcome=success` and exit code 0. This verifies read access and schema only. For `CONFIG_MISSING` or `CONFIG_INVALID`, check both settings privately. For HTTP 401, check the token. For 403 or 404, check connection access and the data source ID. For HTTP 200 with `DESTINATION_FAILED`, check the four properties and status option.
+## Want to go deeper? Technical documentation
 
-## File map
-- `AGENTS.md`: concise coding-agent instructions; `contracts.md`: canonical integration contract.
-- `contracts/` contains the upstream dictionary, generated runtime catalog, historical Day 1 allowlist and compact LLM prompt.
-- `examples/`: original synthetic exports, invalid fixtures and clearly marked illustrative/mock API data.
-- `src/input_validation.py` and `tests/test_input_validation.py` implement and test offline validation. `evidence/` contains sanitized check results.
-- `src/llm_transform.py` handles one Responses call. `tests/test_llm_transform.py` uses both a fake client and the installed SDK with an in-memory HTTP transport.
-- `src/output_validation.py` builds and validates page requests. `src/notion_client.py` handles preflight, creation and receipt validation. Their tests use mock summaries and HTTP responses.
-- `src/registry.py` stores SQLite delivery attempts. `tests/test_registry.py` exercises restart, concurrency and rollback behavior.
-- `src/workflow.py` shares inspection, validated review and delivery. `tests/test_workflow.py` exercises upload validation, approval, cleanup and shared replay protection.
-- `src/provider_config.py` loads server-side settings and constructs the guarded live clients for both interfaces. `tests/test_gui_live.py` exercises Phase 4 using injected providers.
-- `src/integration.py` implements the CLI. `tests/test_integration.py` exercises the modes with isolated configuration and fake HTTP.
-- `.env.example` and `.gitignore` document configuration names and exclusions. `runtime/runs/` holds ignored local run records.
-
-## Five-day plan
-| Day | Result |
+| Topic | Where to look |
 |---|---|
-| 1 | Contracts, architecture, success criteria and scope review |
-| 2 | Complete — input validation and rejection, mock delivery and operator-verified Notion read access and schema |
-| 3 | Complete — validated summaries, persistent duplicate protection, and two confirmed live deliveries |
-| 4 | Failure and replay tests, token and latency review, refactoring |
-| 5 | Friday, 18 December 2026 — short slide presentation, live demonstration and submission. No final video required. |
+| Architecture and engineering decisions | [System flow and trust boundaries](contracts.md#system-flow-and-trust-boundaries) shows which data crosses each boundary. [AGENTS.md](AGENTS.md) explains the approval, reservation and evidence rules. |
+| Input and destination contracts | [Input contract](contracts.md#1-input-contract), [export format](contracts/HANDOVER.md), [pinned 84-field catalog](contracts/atelier-handover-catalog-339c382.json) and [Notion request and receipt contract](contracts.md#3-destination-contract--notion). Examples include [valid input](examples/three-piece.json), [missing ID](examples/input_invalid_missing_id.json), [invalid type](examples/input_invalid_type.json) and an [illustrative Notion request](examples/notion_request_illustrative.json). |
+| AI prompt, projection and output validation | [Prompt](contracts/llm-prompt.txt), [LLM contract](contracts.md#2-llm-contract), [input validation and projection](src/input_validation.py), [OpenAI wrapper](src/llm_transform.py) and [output validation](src/output_validation.py). Only selected IDs and labels are sent, with neutral waistcoat button rows when closure is unselected. The validated result has just the advisory summary and selected source references. |
+| CLI, GUI and dossier | [CLI entry point](src/integration.py), [Streamlit presentation](src/gui.py), [draft controller](src/gui_controller.py), [shared workflow](src/workflow.py) and [deterministic dossier builder](src/dossier.py). |
+| Approvals, duplicate protection and failures | [Approval lifecycle](contracts.md#shared-workflow-and-approval-lifecycle), [registry](src/registry.py), [duplicate and error policy](contracts.md#duplicate-and-error-policy), [operator guidance](src/operator_messages.py) and [atomic evidence](src/evidence.py). |
+| Privacy, tests and supporting evidence | [Safety rules](AGENTS.md#safety), [Git exclusions](.gitignore), [offline tests](tests/), [rejection and failure evidence](evidence/day4-reliability.md), [GUI mock checks](evidence/gui-phase3.md), [guarded live design](evidence/gui-phase4.md), [dossier limits and live evidence](evidence/dossier-refinement.md) and [submission audit](evidence/submission-closeout.md). |
 
-## Limitations
-Live processing is limited to synthetic men's two- and three-piece lounge suits. Label checks use the pinned English catalog. The source app owns full garment applicability, and the operator verifies that the export is free of personal data and reviews the advisory summary. Live verification covers four synthetic exports with the configured model and destination, including one using the refined layout.
+The OpenAI wrapper has a 600-token output cap, a 30-second SDK timeout and zero retries. It disables response storage and redirects. Recheck redirect behavior when upgrading the SDK because the pinned client copies share an underlying transport. Notion uses API version `2026-12-01`, a bounded transient preflight retry, 5/30-second connect/read timeouts and one POST attempt. The canonical content hash excludes the design ID and model summary. Mock and live have separate SQLite registries. A successful outcome requires validated receipt, registry finalization and final evidence persistence.
 
-The GUI runs on localhost for one operator and relies on an intact local registry and a reliable system clock. Concurrent CLI and GUI preparation can consume separate OpenAI requests before SQLite arbitrates the delivery reservation. After an explicit rejection, retry approval uses the CLI's `RETRY` flow. Uncertain deliveries require private reconciliation before any further attempt.
+The supported scope is synthetic English men’s two- and three-piece lounge suits. The GUI is a localhost tool for one operator with an intact registry. Concurrent preparations can make separate OpenAI calls before SQLite grants one delivery reservation. Language, garment and multi-operator extensions would need separate requirements and validation.
+
+**Friday, 18 December 2026** · Short slide presentation and live demonstration. No final video required. [Operator checklist](evidence/submission-closeout.md#presentation-checklist)
