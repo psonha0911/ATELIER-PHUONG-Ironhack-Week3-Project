@@ -38,4 +38,4 @@ The original parser could discard a supplied delay with leading zeros. The regis
 
 ## Scope
 
-All databases were temporary. Both mode labels used synthetic inputs and no external services. The registry stores validated delivery facts locally. Existing run evidence files are untouched. The CLI still has no registry checks, operator prompts or live delivery. The design assumes an intact local registry, a reliable system clock and one operator. Pending and uncertain outcomes require manual reconciliation.
+All databases were temporary. Both mode labels used synthetic inputs and no external services. The registry stores validated delivery facts locally. These checks left existing run evidence intact. This milestone preceded [CLI integration and live verification](day3-phase6.md). The design assumes an intact local registry, a reliable system clock and one operator. Pending and uncertain outcomes require manual reconciliation.

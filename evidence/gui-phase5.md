@@ -7,7 +7,7 @@ The operator completed the first real GUI delivery using a fresh synthetic summe
 | Delivery | Specifications | Returned model | Input / output / total tokens | OpenAI request latency | Compact JSON original → projected | Byte reduction |
 |---|---:|---|---:|---:|---:|---:|
 | CLI three-piece technical acceptance | 78 | `gpt-6-luna` | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 | 90.75% |
-| CLI two-piece tutor demonstration | 66 | `gpt-6-luna` | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 | 89.93% |
+| CLI two-piece live verification | 66 | `gpt-6-luna` | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 | 89.93% |
 | GUI summer two-piece acceptance | 66 | `gpt-6-luna` | 613 / 216 / 829 | 4.01 s | 10,041 → 1,923 | 80.85% |
 
 These are live measurements from the two previously documented CLI deliveries and the verified GUI evidence. All three live registry entries are finalized at `Awaiting tailor review`. The reduction compares compact UTF-8 JSON bytes. Token counts are separate API-reported usage. The measurements do not quantify token or cost savings. [Earlier CLI live evidence](day3-phase6.md#verified-live-results)

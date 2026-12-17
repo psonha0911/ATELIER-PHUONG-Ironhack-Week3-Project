@@ -84,7 +84,7 @@ flowchart TD
 | Live delivery | Layout | Specifications | OpenAI tokens in / out / total | OpenAI request | Compact JSON original → projected | Byte reduction |
 |---|---|---:|---:|---:|---:|---:|
 | CLI three-piece technical acceptance | Original | 78 | 423 / 140 / 563 | 3.46 s | 11,927 → 1,103 bytes | 90.75% |
-| CLI two-piece tutor demonstration | Original | 66 | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 bytes | 89.93% |
+| CLI two-piece live verification | Original | 66 | 402 / 97 / 499 | 2.31 s | 10,052 → 1,012 bytes | 89.93% |
 | GUI summer two-piece acceptance | Original | 66 | 613 / 216 / 829 | 4.01 s | 10,041 → 1,923 bytes | 80.85% |
 | GUI black double-breasted evening suit | Refined | 63 | 622 / 299 / 921 | 3.97 s | 9,642 → 1,919 bytes | 80.10% |
 | GUI charcoal Prince of Wales three-piece suit | Refined | 78 | 732 / 340 / 1,072 | 4.94 s | 11,908 → 2,415 bytes | 79.72% |
@@ -172,7 +172,7 @@ Live mode makes real requests and may incur API charges. Use one private Notion 
 
 4. Run `python -m src.integration --check-destination` for a read-only Notion check. It uses no source file or OpenAI key. Expect `mode=check-destination stage=preflight outcome=success`. Use a fresh synthetic export with its original, unused Design ID for a live delivery. The supplied synthetic samples are suitable for a new destination if neither has been delivered there. Use `python -m src.integration examples/three-piece.json --live` in an interactive terminal for the CLI. Type `SYNTHETIC` only after inspecting the full export and `DELIVER` only after reviewing the exact page and target. Other responses cancel.
 
-### GUI live verification — operator only, Phase 5
+### GUI live verification
 
 Stop any running GUI process. In the GUI environment, set the server’s opt-in variable and launch the app. In **Windows PowerShell** use:
 
@@ -230,10 +230,10 @@ Keep the registry and evidence intact. If delivery is uncertain or finalization 
 | AI prompt, projection and output validation | [Prompt](contracts/llm-prompt.txt), [LLM contract](contracts.md#2-llm-contract), [input validation and projection](src/input_validation.py), [OpenAI wrapper](src/llm_transform.py) and [output validation](src/output_validation.py). Only selected IDs and labels are sent, with neutral waistcoat button rows when closure is unselected. The validated result has just the advisory summary and selected source references. |
 | CLI, GUI and dossier | [CLI entry point](src/integration.py), [Streamlit presentation](src/gui.py), [draft controller](src/gui_controller.py), [shared workflow](src/workflow.py) and [deterministic dossier builder](src/dossier.py). |
 | Approvals, duplicate protection and failures | [Approval lifecycle](contracts.md#shared-workflow-and-approval-lifecycle), [registry](src/registry.py), [duplicate and error policy](contracts.md#duplicate-and-error-policy), [operator guidance](src/operator_messages.py) and [atomic evidence](src/evidence.py). |
-| Privacy, tests and supporting evidence | [Safety rules](AGENTS.md#safety), [Git exclusions](.gitignore), [offline tests](tests/), [rejection and failure evidence](evidence/day4-reliability.md), [GUI mock checks](evidence/gui-phase3.md), [guarded live design](evidence/gui-phase4.md), [dossier limits and live evidence](evidence/dossier-refinement.md) and [submission audit](evidence/submission-closeout.md). |
+| Privacy, tests and supporting evidence | [Safety rules](AGENTS.md#safety), [Git exclusions](.gitignore), [offline tests](tests/), [rejection and failure evidence](evidence/day4-reliability.md), [GUI mock checks](evidence/gui-phase3.md), [guarded live design](evidence/gui-phase4.md), [dossier limits and live evidence](evidence/dossier-refinement.md) and [project verification](evidence/submission-closeout.md). |
 
 The OpenAI wrapper has a 600-token output cap, a 30-second SDK timeout and zero retries. It disables response storage and redirects. Recheck redirect behavior when upgrading the SDK because the pinned client copies share an underlying transport. Notion uses API version `2026-12-01`, a bounded transient preflight retry, 5/30-second connect/read timeouts and one POST attempt. The canonical content hash excludes the design ID and model summary. Mock and live have separate SQLite registries. A successful outcome requires validated receipt, registry finalization and final evidence persistence.
 
 The supported scope is synthetic English men’s two- and three-piece lounge suits. The GUI is a localhost tool for one operator with an intact registry. Concurrent preparations can make separate OpenAI calls before SQLite grants one delivery reservation. Language, garment and multi-operator extensions would need separate requirements and validation.
 
-**Friday, 18 December 2026** · Short slide presentation and live demonstration. No final video required. [Operator checklist](evidence/submission-closeout.md#presentation-checklist)
+Developed during the Ironhack AI Consulting & Integration Bootcamp.

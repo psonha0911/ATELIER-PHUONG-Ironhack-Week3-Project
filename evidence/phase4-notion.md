@@ -64,6 +64,7 @@ python -B -m pytest -p no:cacheprovider -q --basetemp $base
   even when both confirmation and reservation flags were true. Mock page
   creation continued to pass.
 
-Live writes remain blocked pending Day 3 operator confirmation, durable
-reservation, evidence storage and replay protection. This suite provides
-no live delivery evidence.
+Live writes were blocked at this milestone, before operator confirmation,
+durable reservation, evidence storage and replay protection were integrated.
+This suite provides no live delivery evidence. See the [later live
+verification](day3-phase6.md#verified-live-results).

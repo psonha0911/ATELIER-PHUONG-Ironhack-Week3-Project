@@ -2,10 +2,10 @@
 
 15 December 2026 · Windows · Day_1 · Python 3.14.6
 
-## Operator verification — Day 2 complete
+## Operator verification
 
 The operator reported **202 passed in 1.13s** for the full suite and
-confirmed all four official Day 2 requirements.
+confirmed the four outcomes below.
 
 | Requirement | Operator-observed result | Status |
 | --- | --- | --- |
@@ -16,8 +16,8 @@ confirmed all four official Day 2 requirements.
 
 The operator's live check verified read access to the configured Notion
 data source and compatibility with the required schema. It created no
-page. Write access remains unverified and live page creation stays blocked.
-Persistent duplicate protection and real LLM transformation remain pending.
+page. Live write access, persistent duplicate protection and real LLM
+transformation were verified in the [later live milestone](day3-phase6.md#verified-live-results).
 
 ## Earlier offline test runs
 

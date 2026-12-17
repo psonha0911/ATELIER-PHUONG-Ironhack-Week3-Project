@@ -1,7 +1,7 @@
-# AGENTS.md — Project 1
+# AGENTS.md
 
 ## Goal and scope
-Integrate offline ATELIER PHUONG handover JSON with one private Notion data source. OpenAI summarizes selected preferences. Python owns facts, validation, IDs, routing and delivery. Synthetic men's lounge suits only. Keep the Ironhack CLI independently reproducible. The optional GUI runs on localhost for one operator and defaults to offline mock. Phase 4 implements guarded live mode and verifies it with injected providers. The operator runs actual GUI live verification during Phase 5. No public hosting, agents, MCP, RAG, extra providers, payments, PDF/image generation, tailoring rules engine or page updates.
+Integrate offline ATELIER PHUONG handover JSON with one private Notion data source. OpenAI summarizes selected preferences. Python owns facts, validation, IDs, routing and delivery. Synthetic men's lounge suits only. Keep the CLI independently reproducible. The optional GUI runs on localhost for one operator and defaults to offline mock. Test live behavior with injected providers. Only the operator runs real live verification. No public hosting, agents, MCP, RAG, extra providers, payments, PDF/image generation, tailoring rules engine or page updates.
 
 ## Read only what is needed
 - `contracts.md`: authority for integration behavior, limits, errors and acceptance.
@@ -44,4 +44,4 @@ Expose live mode only when the operator starts the process with `ATELIER_GUI_LIV
 Keep the registry and evidence intact if a POST outcome is uncertain or finalization is interrupted. Pending evidence alone cannot prove that no POST occurred, even if its last saved attempt flag is false. Use the run ID and reconcile privately by Design ID and Content Hash. Follow contracted retry and token limits. No automatic POST retries or AI repair loops.
 
 ## Definition of done
-Meet the acceptance table in `contracts.md`: both valid exports, all six mandatory failures, deterministic facts, one confirmed delivery, persistent duplicate handling, sanitized evidence, reproducible README, 5–7 minute demo and submitted repository link. Label mocks and illustrative examples honestly. Aim for live delivery; document blockers if safe mock is necessary.
+Meet the technical acceptance criteria in `contracts.md`. Cover both valid exports and all six required failure cases, preserve deterministic facts and persistent duplicate handling, and document a confirmed delivery with sanitized evidence and reproducible setup instructions. Label mocks and illustrative examples honestly. Document any blocker that limits verification to a safe mock.

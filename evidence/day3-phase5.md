@@ -20,7 +20,7 @@ The recorded runs used fresh directories under ignored `.pytest_cache/` via `--b
 - The malformed receipt test first found that the evidence stayed pending even when it could still be written. The workflow now records the sanitized uncertain outcome and blocks replay. A timeout also blocks replay. If an outcome or registry update cannot be saved after POST, the reservation stays pending.
 - A confirmed rejection requires a fresh operator attestation. The 429 test checks that the delay blocks retry before a prompt. Receipt URL queries and fragments are stripped before persistence in both evidence and SQLite.
 
-Default CLI mock delivery uses simulated approval and a persistent mock registry. Tests exercise genuine approval checks with injected clients. The real `--live` entry point returns `LIVE_DISABLED`, and the Notion client still blocks real writes. No live model access, schema acceptance or delivery was verified.
+Default CLI mock delivery uses simulated approval and a persistent mock registry. Tests exercise genuine approval checks with injected clients. At this offline milestone, the real `--live` entry point returned `LIVE_DISABLED`, and the Notion client blocked real writes. Model access, schema acceptance and delivery were verified in the [subsequent live milestone](day3-phase6.md#verified-live-results).
 
 ## Review corrections
 

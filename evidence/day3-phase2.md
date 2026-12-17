@@ -45,4 +45,4 @@ Counts cover compact UTF-8 JSON data only. Prompt and schema overhead are exclud
 - Oversized input and unavailable or blank instructions stopped before generation. API errors, timeout, refusal, incomplete responses, missing text and invalid summaries stopped after one attempt.
 - Verified returned model and response ID, elapsed time, preservation of reported usage on invalid output, and null handling for absent or partial usage.
 
-Live access to `gpt-6-luna`, strict schema compatibility and real usage remain unverified. The wrapper is separate from the CLI. No registry or live delivery was added.
+This wrapper milestone did not verify live access to `gpt-6-luna`, strict schema compatibility or real usage. At that stage the wrapper was separate from the CLI and did not add registry or live delivery behavior. See the [subsequent live results](day3-phase6.md#verified-live-results).

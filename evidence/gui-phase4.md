@@ -33,6 +33,6 @@ The standard Streamlit entry point returned a healthy response on loopback. Head
 
 ## Scope and publication
 
-The GUI assumes one local operator. Concurrent preparations can consume additional OpenAI requests before SQLite arbitrates the delivery reservation. The GUI blocks resubmission after a definite rejection. The CLI retains the contracted explicit retry workflow. Actual GUI live verification remains an operator task in Phase 5. [Operator procedure](../README.md#gui-live-verification--operator-only-phase-5)
+The GUI assumes one local operator. Concurrent preparations can consume additional OpenAI requests before SQLite arbitrates the delivery reservation. The GUI blocks resubmission after a definite rejection. The CLI retains the contracted explicit retry workflow. This milestone used injected providers. See the [subsequent live acceptance](gui-phase5.md) and [operator procedure](../README.md#gui-live-verification).
 
 The publication review covered source, tests and documentation. No real credentials, private Notion addresses, private runtime records or browser artifacts are included. Phase 4 made no external provider requests and used no production registry.

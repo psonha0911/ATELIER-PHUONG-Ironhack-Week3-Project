@@ -2,7 +2,7 @@
 
 The checks used `atelier_week3`, synthetic fixtures, injected transports and temporary storage. The starting baseline was 385 tests. Two successful live deliveries, one operator cancellation and one duplicate rejection were verified on Day 3. No new live runs were performed for these checks. See [Phase 6 live evidence](day3-phase6.md#verified-live-results).
 
-| Official requirement | Implementation and verification |
+| Reliability criterion | Implementation and verification |
 |---|---|
 | Test missing fields, invalid types, malformed LLM output, API failure and duplicate input | `test_invalid_input_stops_before_mock` covers the two input fixtures. `test_invalid_mock_summary_stops_before_write` covers malformed JSON and the contract's missing summary field. `test_live_cli_stops_at_failed_boundary` covers preflight and POST failures. `test_two_live_cli_deliveries_share_registry` checks duplicate rejection before provider calls. |
 | Add clear logs and user-facing errors | `src/integration.py` retains safe codes, stage, run ID and HTTP status where available. `src/operator_messages.py` provides reusable next actions. `test_cli_explains_safe_next_action`, `test_cli_keeps_run_id_when_evidence_cannot_be_saved`, and `test_rate_limit_blocks_before_retry_prompt` verify guidance, run ID retention and display of a valid delay. |
