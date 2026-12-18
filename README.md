@@ -93,6 +93,8 @@ All five runs returned `gpt-6-luna`. The operator approved the GUI and native No
 
 JSON is the structured text used to carry the consultation data. The observed **79.72–90.75%** byte reduction compares the full export with the smaller selection sent for summarization, using compact UTF-8 JSON for both. It excludes the prompt and response schema. API-reported tokens and OpenAI request latency were measured separately. Token, cost and end-to-end time savings were unmeasured.
 
+[Download the project presentation (PowerPoint)](presentation/AI-Assisted-Tailor-Handover-Presentation.pptx) for a short overview of the business case, workflow and verified results.
+
 ## Try it without credentials
 
 Start with the browser demo. **Offline mock** simulates OpenAI and Notion on your computer, so you need no accounts or credentials and no real Notion page is created. The included sample files let you try the workflow without access to the original Atelier app.
